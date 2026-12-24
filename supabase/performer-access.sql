@@ -19,7 +19,14 @@ select
   p."Booty Type" as booty_type,
   p."Booty Size" as booty_size,
   p."Booty Shape" as booty_shape,
-  p."Breast Implant Type" as breast_implant_type
+  p."Breast Implant Type" as breast_implant_type,
+  case upper(btrim(coalesce(p."Age Group", '')))
+    when 'TEEN (18-19)' then 18
+    when 'YOUNG_ADULT (20-25)' then 20
+    when 'ADULT (26-34)' then 26
+    when 'MILF (35+)' then 35
+    else 999
+  end as age_sort
 from public."Pornstars" as p;
 
 create extension if not exists pg_trgm with schema extensions;

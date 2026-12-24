@@ -1,8 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import Form from "next/form";
+import { io } from "next/cache";
 import { signOut } from "@/app/actions/auth";
 import { MultiSelectCombobox } from "@/components/multi-select-combobox";
 import { ProfileImage } from "@/components/profile-image";
+import { ResetFiltersButton } from "@/components/reset-filters-button";
+import { SortBySelect } from "@/components/sort-by-select";
 import { titleCaseValue } from "@/lib/format";
 import {
   categoryLabels,
@@ -184,7 +188,9 @@ const nationalityOptions = [
   "Papua New Guinean",
   "Samoan",
   "Tongan",
-];
+].sort((first, second) =>
+  first.localeCompare(second, undefined, { sensitivity: "base" }),
+);
 const ethnicityOptions = [
   "Asian",
   "Black",
@@ -335,7 +341,7 @@ function ProfileCard({ performer }: { performer: Performer }) {
               ↗
             </span>
           </div>
-          <p className="profile-card__meta">
+          {/* <p className="profile-card__meta">
             {displayValue(
               performer.fields.Nationality,
               "Nationality not listed",
@@ -343,8 +349,8 @@ function ProfileCard({ performer }: { performer: Performer }) {
             {performer.fields["Age Group"]?.trim()
               ? ` · ${titleCaseValue(performer.fields["Age Group"].trim())}`
               : ""}
-          </p>
-          <div className="profile-card__tags">
+          </p> */}
+          {/* <div className="profile-card__tags">
             {performer.fields["Body Type"]?.trim() ? (
               <span>
                 {titleCaseValue(performer.fields["Body Type"].trim())}
@@ -353,7 +359,7 @@ function ProfileCard({ performer }: { performer: Performer }) {
             {performer.fields.Ethnicity?.trim() ? (
               <span>{performer.fields.Ethnicity.trim()}</span>
             ) : null}
-          </div>
+          </div> */}
         </div>
       </Link>
     </article>
@@ -387,6 +393,7 @@ async function DirectoryContent({
     1,
     Number.parseInt(firstValue(params.page), 10) || 1,
   );
+  await io();
   const pageResult = await listPerformers({
     ...filters,
     category: filters.category || "all",
@@ -430,7 +437,7 @@ async function DirectoryContent({
       <section className="directory" aria-labelledby="directory-title">
         <div className="directory__heading">
           <div>
-            <p className="eyebrow eyebrow--muted">THE COLLECTION</p>
+            {/* <p className="eyebrow eyebrow--muted">THE COLLECTION</p> */}
             <h2 id="directory-title">
               {activeCategory ? categoryLabels[activeCategory] : "All profiles"}
             </h2>
@@ -447,12 +454,16 @@ async function DirectoryContent({
           </p>
         </div>
 
-        <form className="filter-bar" action="/" method="get">
+        <div key={JSON.stringify(filters)} className="filter-form-shell">
+          <Form className="filter-bar" action="/">
           {filters.category ? (
             <input type="hidden" name="category" value={filters.category} />
           ) : null}
+          <input type="hidden" name="sort" value={filters.sort} />
           <label className="search-field filter-search">
-            <span className="sr-only">Search performer names and other names</span>
+            <span className="sr-only">
+              Search performer names and other names
+            </span>
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -507,6 +518,11 @@ async function DirectoryContent({
             ) : null}
           </label>
 
+          <fieldset className="filter-group filter-group--sort">
+            <legend>Sort by</legend>
+            <SortBySelect value={filters.sort} />
+          </fieldset>
+
           <fieldset className="filter-group filter-group--others">
             <legend>Others</legend>
             <div className="filter-group__fields">
@@ -531,14 +547,6 @@ async function DirectoryContent({
                 placeholder="Age"
                 defaultValue={filters.ageGroup}
               />
-              <label className="select-field select-field--sort">
-                <span className="sr-only">Sort profiles</span>
-                <select name="sort" defaultValue={filters.sort}>
-                  <option value="name-asc">Name A–Z</option>
-                  <option value="name-desc">Name Z–A</option>
-                  <option value="nationality">Nationality</option>
-                </select>
-              </label>
             </div>
           </fieldset>
           <fieldset className="filter-group filter-group--body">
@@ -619,14 +627,18 @@ async function DirectoryContent({
               />
             </div>
           </fieldset>
-          <button className="filter-submit" type="submit">
-            Apply
-          </button>
-        </form>
+          <div className="filter-bar__actions">
+            <ResetFiltersButton className="filter-reset" />
+            <button className="filter-submit" type="submit">
+              Apply
+            </button>
+          </div>
+          </Form>
+        </div>
 
         {pageResult.records.length ? (
           <>
-            <div className="profile-grid">
+            <div className="profile-grid" id="profile-grid">
               {pageResult.records.map((performer) => (
                 <ProfileCard
                   key={`${performer.category}:${performer.id}`}
@@ -636,29 +648,99 @@ async function DirectoryContent({
             </div>
             {pageResult.totalPages > 1 ? (
               <nav className="pagination" aria-label="Profile pages">
-                <span>
+                <span className="pagination__status">
                   Page {pageResult.page} of {pageResult.totalPages}
                 </span>
                 <div className="pagination__actions">
                   {pageResult.page > 1 ? (
                     <Link
                       className="pagination__button"
-                      href={queryHref(filters, pageResult.page - 1)}
+                      href={`${queryHref(filters, pageResult.page - 1)}#profile-grid`}
                       rel="prev"
                     >
                       ← Previous
                     </Link>
                   ) : null}
+                  {[
+                    ...new Set([
+                      1,
+                      pageResult.page - 1,
+                      pageResult.page,
+                      pageResult.page + 1,
+                      pageResult.totalPages,
+                    ]),
+                  ]
+                    .filter(
+                      (page) => page >= 1 && page <= pageResult.totalPages,
+                    )
+                    .sort((first, second) => first - second)
+                    .map((page, index, visiblePages) => {
+                      const previousPage = visiblePages[index - 1];
+                      return (
+                        <span className="pagination__item" key={page}>
+                          {previousPage && page - previousPage > 1 ? (
+                            <span
+                              className="pagination__ellipsis"
+                              aria-hidden="true"
+                            >
+                              …
+                            </span>
+                          ) : null}
+                          <Link
+                            aria-current={
+                              page === pageResult.page ? "page" : undefined
+                            }
+                            className={`pagination__button pagination__number${
+                              page === pageResult.page
+                                ? " pagination__number--current"
+                                : ""
+                            }`}
+                            href={`${queryHref(filters, page)}#profile-grid`}
+                          >
+                            {page}
+                          </Link>
+                        </span>
+                      );
+                    })}
                   {pageResult.page < pageResult.totalPages ? (
                     <Link
                       className="pagination__button pagination__button--next"
-                      href={queryHref(filters, pageResult.page + 1)}
+                      href={`${queryHref(filters, pageResult.page + 1)}#profile-grid`}
                       rel="next"
                     >
                       Next →
                     </Link>
                   ) : null}
                 </div>
+                <Form className="pagination__jump" action="/#profile-grid">
+                  {Object.entries(filters).flatMap(([name, value]) =>
+                    (Array.isArray(value) ? value : [value]).map(
+                      (item, index) => (
+                        <input
+                          key={`${name}-${index}`}
+                          type="hidden"
+                          name={name}
+                          value={item}
+                        />
+                      ),
+                    ),
+                  )}
+                  <label htmlFor="pagination-page">Go to page</label>
+                  <input
+                    id="pagination-page"
+                    aria-label="Go to page number"
+                    className="pagination__page-input"
+                    type="number"
+                    name="page"
+                    min={1}
+                    max={pageResult.totalPages}
+                    defaultValue={pageResult.page}
+                    required
+                  />
+                  <button className="pagination__button" type="submit">
+                    Go
+                  </button>
+                </Form>
               </nav>
             ) : null}
           </>

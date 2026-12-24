@@ -25,6 +25,7 @@ type PerformerDirectoryRow = {
   booty_size: string | null;
   booty_shape: string | null;
   breast_implant_type: string | null;
+  age_sort: number;
 };
 
 export type Database = {

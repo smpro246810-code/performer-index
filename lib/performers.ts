@@ -18,7 +18,7 @@ export function performerSlug(name: string): string {
     .replace(/^-|-$/g, "");
 }
 
-export type PerformerSort = "name-asc" | "name-desc" | "nationality";
+export type PerformerSort = "age" | "name-asc" | "name-desc";
 
 export type Performer = {
   id: string;
@@ -129,7 +129,7 @@ export async function listPerformers(input: ListPerformersInput = {}) {
   const bootySize = normalizeValues(input.bootySize);
   const bootyShape = normalizeValues(input.bootyShape);
   const ageGroup = normalizeValues(input.ageGroup);
-  const sort = input.sort === "name-desc" || input.sort === "nationality"
+  const sort = input.sort === "age" || input.sort === "name-desc"
     ? input.sort
     : "name-asc";
 
@@ -162,7 +162,7 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     if (bootyShape.length) request = request.in("booty_shape", bootyShape);
     if (ageGroup.length) request = request.in("age_group", ageGroup);
 
-    const orderColumn = sort === "nationality" ? "nationality" : "name";
+    const orderColumn = sort === "age" ? "age_sort" : "name";
     return request
       .order(orderColumn, { ascending: sort !== "name-desc" })
       .order("id", { ascending: true })
