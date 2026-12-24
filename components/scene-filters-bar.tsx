@@ -50,13 +50,17 @@ export function SceneFiltersBar({
     filters.networkStudio?.length ? (filters.siteWebserie ?? []) : [],
   );
   const [siteOptions, setSiteOptions] = useState(options.siteWebserie);
-  const [siteOptionsLoading, setSiteOptionsLoading] = useState(false);
+  const [loadedNetworkKey, setLoadedNetworkKey] = useState("");
+  const networkKey = JSON.stringify(networkSelection);
+  const availableSiteOptions = networkSelection.length ? siteOptions : [];
+  const isSiteOptionsLoading =
+    networkSelection.length > 0 && loadedNetworkKey !== networkKey;
 
   const updateNetworkSelection = useCallback((values: string[]) => {
     setNetworkSelection(values);
     setSiteSelection([]);
     setSiteOptions([]);
-    setSiteOptionsLoading(values.length > 0);
+    setLoadedNetworkKey("");
   }, []);
 
   useEffect(() => {
@@ -78,17 +82,12 @@ export function SceneFiltersBar({
   ]);
 
   useEffect(() => {
-    if (!networkSelection.length) {
-      setSiteOptions([]);
-      setSiteOptionsLoading(false);
-      return;
-    }
+    if (!networkSelection.length) return;
 
     const controller = new AbortController();
     const params = new URLSearchParams({ performer: performerSlug, category });
     for (const studio of networkSelection)
       params.append("networkStudio", studio);
-    setSiteOptionsLoading(true);
 
     void fetch(`/api/scene-filter-options?${params.toString()}`, {
       cache: "no-store",
@@ -101,6 +100,7 @@ export function SceneFiltersBar({
       .then((result) => {
         if (!Array.isArray(result.siteWebserie)) {
           setSiteOptions([]);
+          setLoadedNetworkKey(networkKey);
           return;
         }
         setSiteOptions(
@@ -108,17 +108,16 @@ export function SceneFiltersBar({
             (value): value is string => typeof value === "string",
           ),
         );
+        setLoadedNetworkKey(networkKey);
       })
       .catch((error: unknown) => {
         if (error instanceof Error && error.name === "AbortError") return;
         setSiteOptions([]);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSiteOptionsLoading(false);
+        setLoadedNetworkKey(networkKey);
       });
 
     return () => controller.abort();
-  }, [category, networkSelection, performerSlug]);
+  }, [category, networkKey, networkSelection, performerSlug]);
 
   const navigateWithForm = useCallback(
     (form: HTMLFormElement, overrides?: Record<string, string>) => {
@@ -249,10 +248,10 @@ export function SceneFiltersBar({
             <MultiSelectCombobox
               label="Site/Webserie"
               name="siteWebserie"
-              options={siteOptions}
+              options={availableSiteOptions}
               placeholder={
                 networkSelection.length
-                  ? siteOptionsLoading
+                  ? isSiteOptionsLoading
                     ? "Loading matching options..."
                     : "Site/Webserie"
                   : "Select Network/Studio first"
@@ -260,7 +259,7 @@ export function SceneFiltersBar({
               defaultValue={siteSelection}
               selectedValues={siteSelection}
               onSelectionChange={setSiteSelection}
-              disabled={!networkSelection.length || siteOptionsLoading}
+              disabled={!networkSelection.length || isSiteOptionsLoading}
             />
           </div>
         </fieldset>

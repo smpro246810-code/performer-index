@@ -11,7 +11,8 @@ export function ExpandableOtherNames({ value }: { value: string }) {
     const text = textRef.current;
     if (!text || expanded) return;
 
-    const measure = () => setHasOverflow(text.scrollHeight > text.clientHeight + 1);
+    const measure = () =>
+      setHasOverflow(text.scrollHeight > text.clientHeight + 1);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(text);

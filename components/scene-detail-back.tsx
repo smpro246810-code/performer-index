@@ -93,7 +93,11 @@ export function SceneDetailBack({
   }
 
   return (
-    <Link className="scene-detail__back text-link" href={href} onClick={handleClick}>
+    <Link
+      className="scene-detail__back text-link"
+      href={href}
+      onClick={handleClick}
+    >
       {children}
     </Link>
   );

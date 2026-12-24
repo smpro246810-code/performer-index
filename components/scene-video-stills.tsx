@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type TouchEvent,
   type WheelEvent,
 } from "react";
 
@@ -16,9 +17,12 @@ export function SceneVideoStills({
   title: string;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [failedImages, setFailedImages] = useState<Set<number>>(() => new Set());
+  const [failedImages, setFailedImages] = useState<Set<number>>(
+    () => new Set(),
+  );
   const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const lastHorizontalWheelAt = useRef(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   if (images.length === 0) return null;
 
@@ -56,6 +60,23 @@ export function SceneVideoStills({
     if (now - lastHorizontalWheelAt.current < 240) return;
     lastHorizontalWheelAt.current = now;
     selectImage(activeIndex + (horizontalDelta > 0 ? 1 : -1));
+  }
+
+  function handleMainTouchStart(event: TouchEvent<HTMLDivElement>) {
+    const touch = event.changedTouches[0];
+    if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleMainTouchEnd(event: TouchEvent<HTMLDivElement>) {
+    const start = touchStart.current;
+    const touch = event.changedTouches[0];
+    touchStart.current = null;
+    if (!start || !touch) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 40 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+    selectImage(activeIndex + (deltaX < 0 ? 1 : -1));
   }
 
   const currentImageFailed = failedImages.has(activeIndex);
@@ -107,7 +128,15 @@ export function SceneVideoStills({
           </div>
         </div>
 
-        <div className="scene-stills__main" onWheel={handleMainWheel}>
+        <div
+          className="scene-stills__main"
+          onTouchCancel={() => {
+            touchStart.current = null;
+          }}
+          onTouchEnd={handleMainTouchEnd}
+          onTouchStart={handleMainTouchStart}
+          onWheel={handleMainWheel}
+        >
           {currentImageFailed ? (
             <div className="scene-stills__unavailable">Still unavailable</div>
           ) : (

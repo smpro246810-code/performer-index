@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { titleCaseValue } from "@/lib/format";
 
 type MultiSelectComboboxProps = {
@@ -50,11 +50,14 @@ export function MultiSelectCombobox({
   const visibleSelections = selected.slice(0, visibleCount);
   const hiddenSelectionCount = selected.length - visibleSelections.length;
 
-  function updateSelection(next: string[]) {
-    if (selectedValues === undefined) setInternalSelected(next);
-    setVisibleCount(next.length);
-    onSelectionChange?.(next);
-  }
+  const updateSelection = useCallback(
+    (next: string[]) => {
+      if (selectedValues === undefined) setInternalSelected(next);
+      setVisibleCount(next.length);
+      onSelectionChange?.(next);
+    },
+    [onSelectionChange, selectedValues],
+  );
 
   useEffect(() => {
     const trigger = triggerRef.current;
@@ -112,7 +115,7 @@ export function MultiSelectCombobox({
 
     form.addEventListener("reset", clearSelection);
     return () => form.removeEventListener("reset", clearSelection);
-  }, [onSelectionChange, selectedValues]);
+  }, [updateSelection]);
 
   useEffect(() => {
     if (!open) return;

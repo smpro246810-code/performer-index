@@ -2505,6 +2505,7 @@ select {
   background: #e9e8e2;
   overflow: hidden;
   position: relative;
+  touch-action: pan-y;
   width: 100%;
 }
 
@@ -2669,8 +2670,15 @@ select {
     margin-top: 28px;
   }
 
+  .scene-stills__viewer {
+    max-width: none;
+  }
+
   .scene-stills__main {
-    aspect-ratio: 2 / 1;
+    aspect-ratio: 16 / 10;
+    border-radius: 0;
+    margin-left: 0;
+    width: 100%;
   }
 
   .scene-stills__thumbnail {

@@ -112,13 +112,19 @@ function durationInSeconds(value: string): number | null {
   const clockParts = normalized.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
   if (clockParts) {
     return clockParts[3]
-      ? Number(clockParts[1]) * 3600 + Number(clockParts[2]) * 60 + Number(clockParts[3])
+      ? Number(clockParts[1]) * 3600 +
+          Number(clockParts[2]) * 60 +
+          Number(clockParts[3])
       : Number(clockParts[1]) * 60 + Number(clockParts[2]);
   }
 
   const hours = normalized.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/);
-  const minutes = normalized.match(/(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes)\b/);
-  const seconds = normalized.match(/(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/);
+  const minutes = normalized.match(
+    /(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes)\b/,
+  );
+  const seconds = normalized.match(
+    /(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/,
+  );
   if (!hours && !minutes && !seconds) return null;
 
   return (
@@ -146,8 +152,12 @@ function compareSceneRows(
 ): number {
   if (sort === "release-date") {
     return compareNullableNumbers(
-      releaseDateTimestamp(field(first, "Release Date", "Date Released", "Date")),
-      releaseDateTimestamp(field(second, "Release Date", "Date Released", "Date")),
+      releaseDateTimestamp(
+        field(first, "Release Date", "Date Released", "Date"),
+      ),
+      releaseDateTimestamp(
+        field(second, "Release Date", "Date Released", "Date"),
+      ),
       ascending,
     );
   }
@@ -200,11 +210,13 @@ function toScene(
 }
 
 export function sceneTitleSlug(title: string): string {
-  return title
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-|-$/g, "") || "scene";
+  return (
+    title
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-|-$/g, "") || "scene"
+  );
 }
 
 function sceneTableName(performerName: string, category: Category): string {
@@ -234,9 +246,7 @@ export async function getSceneForPerformer(
     if (error.code === "42P01" || error.code === "PGRST205") return null;
     throw new Error(`Could not load scene ${sceneId}: ${error.message}`);
   }
-  return data
-    ? toScene(data as Record<string, unknown>, 0, true)
-    : null;
+  return data ? toScene(data as Record<string, unknown>, 0, true) : null;
 }
 
 function stringArray(
