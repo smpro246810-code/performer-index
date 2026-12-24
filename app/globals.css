@@ -1552,7 +1552,12 @@ select {
 .detail-skeleton__hero-row span,
 .detail-skeleton__section-title,
 .detail-skeleton__count,
-.detail-skeleton__detail-row span {
+.detail-skeleton__detail-row span,
+.scene-detail-skeleton__banner,
+.scene-detail-skeleton__back,
+.scene-detail-skeleton__performers,
+.scene-detail-skeleton__fact,
+.scene-detail-skeleton__watch {
   animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
   background: #e6e8e1;
   border-radius: 4px;
@@ -2140,10 +2145,55 @@ select {
   padding-bottom: 80px;
 }
 
-.scene-detail__loading {
-  color: #78817b;
-  min-height: 45vh;
-  padding-top: 64px;
+.scene-detail-skeleton__back {
+  height: 12px;
+  margin-top: 28px;
+  width: 190px;
+}
+
+.scene-detail-page--loading .detail-skeleton__title {
+  background: #e6e8e1;
+  margin: 0 0 14px;
+}
+
+.scene-detail-skeleton__performers {
+  height: 13px;
+  width: 42%;
+}
+
+.scene-detail-skeleton__banner {
+  background: #e6e8e1;
+  border-radius: 7px;
+  inset: 0;
+  position: absolute;
+}
+
+.scene-detail-skeleton__fact {
+  height: 21px;
+  width: 130px;
+}
+
+.scene-detail-skeleton__fact:nth-child(2) {
+  width: 160px;
+}
+
+.scene-detail-skeleton__fact:nth-child(3) {
+  width: 185px;
+}
+
+.scene-detail-skeleton__fact:nth-child(4) {
+  width: 110px;
+}
+
+.scene-detail-skeleton__watch {
+  height: 14px;
+  width: 185px;
+}
+
+.scene-detail-skeleton__metadata-grid {
+  display: grid;
+  gap: 0 30px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .scene-detail__back {
@@ -2216,10 +2266,10 @@ select {
 
 .scene-detail__facts {
   align-items: center;
-  color: #7b847e;
+  color: var(--muted);
   display: flex;
-  flex-wrap: nowrap;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 10px 0;
   min-width: 0;
 }
 
@@ -2233,37 +2283,73 @@ select {
 
 .scene-detail__fact {
   align-items: center;
+  border-right: 1px solid var(--line);
   display: inline-flex;
   font-family: var(--font-geist-sans), Arial, sans-serif;
-  font-size: 13px;
-  gap: 9px;
+  font-size: 12px;
+  gap: 7px;
+  line-height: 1.4;
+  min-height: 24px;
+  padding: 0 13px;
+  white-space: nowrap;
+}
+
+.scene-detail__fact:first-child {
+  padding-left: 0;
+}
+
+.scene-detail__fact:last-child {
+  border-right: 0;
 }
 
 .scene-detail__fact > svg {
+  display: block;
   fill: none;
-  flex: 0 0 21px;
-  height: 21px;
+  flex: 0 0 17px;
+  height: 17px;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.8;
-  width: 21px;
+  stroke-width: 1.7;
+  width: 17px;
+}
+
+.scene-detail__fact-copy {
+  align-items: center;
+  display: inline-flex;
+  gap: 5px;
+  line-height: 1.2;
+  min-height: 17px;
 }
 
 .scene-detail__fact--text strong {
-  color: #59665d;
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.scene-detail__fact-copy > span {
+  color: var(--foreground);
 }
 
 .scene-detail__watch {
   color: var(--forest);
   display: inline-flex;
-  font-size: 12px;
-  font-weight: 650;
-  gap: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  gap: 6px;
   flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.scene-detail__watch:hover {
+  background: var(--paper);
+  border-color: #d4d9cf;
 }
 
 .scene-detail__watch:hover,
@@ -2347,7 +2433,7 @@ select {
 
   .scene-detail__facts {
     flex-wrap: wrap;
-    gap: 12px 20px;
+    gap: 10px 0;
   }
 
   .scene-detail__watch {
@@ -2364,6 +2450,10 @@ select {
 }
 
 @media (max-width: 560px) {
+  .scene-detail-skeleton__metadata-grid {
+    grid-template-columns: 1fr;
+  }
+
   .scene-detail__metadata dl {
     grid-template-columns: 1fr;
   }
@@ -2371,6 +2461,20 @@ select {
   .scene-detail__metadata-row {
     gap: 6px;
     grid-template-columns: 1fr;
+  }
+
+  .scene-detail__facts {
+    gap: 12px 0;
+  }
+
+  .scene-detail__fact {
+    border-right: 0;
+    padding: 0 10px 0 0;
+    white-space: normal;
+  }
+
+  .scene-detail__watch {
+    margin-left: 0;
   }
 
   .filter-group--others .scene-filter-bar__fields {

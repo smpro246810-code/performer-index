@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
+import { SceneDetailBack } from "@/components/scene-detail-back";
+import { SceneDetailSkeleton } from "@/components/scene-detail-skeleton";
 import { SceneThumbnail } from "@/components/scene-thumbnail";
 import {
   findPerformerDirectoryEntries,
@@ -58,13 +60,7 @@ const categoryPaths: Record<Category, string> = {
 
 export default function SceneDetailPage(props: SceneDetailPageProps) {
   return (
-    <Suspense
-      fallback={
-        <main className="site-shell scene-detail-page" aria-busy="true">
-          <p className="scene-detail__loading">Loading scene...</p>
-        </main>
-      }
-    >
+    <Suspense fallback={<SceneDetailSkeleton />}>
       <SceneDetailContent {...props} />
     </Suspense>
   );
@@ -126,16 +122,18 @@ async function SceneDetailContent({
   ];
   const renderMetadataField = (label: string) => {
     const value = metadataValue(label);
-    if (!value) return null;
+    const lines = value
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
     return (
       <div className="scene-detail__metadata-row" key={label}>
         <dt>{label}</dt>
         <dd>
-          {value
-            .split(/\r?\n/)
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .map((line, index) => (
+          {lines.length === 0 ? (
+            "—"
+          ) : (
+            lines.map((line, index) => (
               <span
                 className="scene-detail__metadata-value-line"
                 key={`${label}-${index}`}
@@ -148,7 +146,8 @@ async function SceneDetailContent({
                   line
                 )}
               </span>
-            ))}
+            ))
+          )}
         </dd>
       </div>
     );
@@ -156,12 +155,9 @@ async function SceneDetailContent({
 
   return (
     <main className="site-shell scene-detail-page">
-      <a
-        className="scene-detail__back text-link"
-        href={`/${categoryPaths[category]}/${performerSlug}#scenes`}
-      >
+      <SceneDetailBack href={`/${categoryPaths[category]}/${performerSlug}`}>
         <span aria-hidden="true">←</span> Back to {performer.name}&apos;s scenes
-      </a>
+      </SceneDetailBack>
 
       <article className="scene-detail">
         <header className="scene-detail__heading">
@@ -211,7 +207,7 @@ async function SceneDetailContent({
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 7v5l3.5 2" />
                     </svg>
-                    <span>{scene.duration}</span>
+                    <span className="scene-detail__fact-copy">{scene.duration}</span>
                   </span>
                 ) : null}
                 {scene.releaseDate ? (
@@ -220,7 +216,9 @@ async function SceneDetailContent({
                       <rect x="3.5" y="5" width="17" height="16" rx="2" />
                       <path d="M7.5 3v4M16.5 3v4M4 9.5h16" />
                     </svg>
-                    <span>{formatReleaseDate(scene.releaseDate)}</span>
+                    <span className="scene-detail__fact-copy">
+                      {formatReleaseDate(scene.releaseDate)}
+                    </span>
                   </span>
                 ) : null}
                 {scene.studio ? (
@@ -229,8 +227,10 @@ async function SceneDetailContent({
                       <rect x="2.5" y="5" width="13.5" height="14" rx="2" />
                       <path d="m16 9 5-3v12l-5-3" />
                     </svg>
-                    <strong>Studio:</strong>
-                    <span>{scene.studio}</span>
+                    <span className="scene-detail__fact-copy">
+                      <strong>Studio:</strong>
+                      <span>{scene.studio}</span>
+                    </span>
                   </span>
                 ) : null}
                 {scene.site ? (
@@ -239,8 +239,10 @@ async function SceneDetailContent({
                       <rect x="2.5" y="5" width="13.5" height="14" rx="2" />
                       <path d="m16 9 5-3v12l-5-3" />
                     </svg>
-                    <strong>Site:</strong>
-                    <span>{scene.site}</span>
+                    <span className="scene-detail__fact-copy">
+                      <strong>Site:</strong>
+                      <span>{scene.site}</span>
+                    </span>
                   </span>
                 ) : null}
               </div>
@@ -270,12 +272,10 @@ async function SceneDetailContent({
             <div className="scene-detail__metadata-column">
               {rightMetadataLabels.map(renderMetadataField)}
             </div>
-            {metadataValue("TeleLabel") ? (
-              <div className="scene-detail__metadata-row scene-detail__metadata-row--full">
-                <dt>TeleLabel</dt>
-                <dd>{metadataValue("TeleLabel")}</dd>
-              </div>
-            ) : null}
+            <div className="scene-detail__metadata-row scene-detail__metadata-row--full">
+              <dt>TeleLabel</dt>
+              <dd>{metadataValue("TeleLabel") || "—"}</dd>
+            </div>
           </dl>
         </section>
       </article>

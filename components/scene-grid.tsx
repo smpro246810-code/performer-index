@@ -1,4 +1,8 @@
 import Link from "next/link";
+import {
+  SceneCardLink,
+  SceneScrollRestoration,
+} from "@/components/scene-detail-back";
 import { SceneFiltersBar, ScenePageJump } from "@/components/scene-filters-bar";
 import {
   SceneGridLoadingSkeleton,
@@ -91,12 +95,11 @@ function SceneCard({
   });
 
   return (
-    <Link
-      className="scene-card"
+    <SceneCardLink
       href={`/scenes/${sceneTitleSlug(scene.title)}?${detailParams.toString()}`}
     >
       {content}
-    </Link>
+    </SceneCardLink>
   );
 }
 
@@ -214,6 +217,7 @@ export function SceneGrid({
       aria-labelledby="scenes-title"
       id="scenes"
     >
+      <SceneScrollRestoration />
       <div className="detail-section-heading">
         <h2 id="scenes-title">Scenes</h2>
         <span>
