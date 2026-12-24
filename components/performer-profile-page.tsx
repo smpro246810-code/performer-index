@@ -4,6 +4,7 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { DetailImageSet } from "@/components/detail-image-set";
+import { ExpandableOtherNames } from "@/components/expandable-other-names";
 import { GridLoadingProvider } from "@/components/grid-loading";
 import { SceneGrid } from "@/components/scene-grid";
 import { ProfileDetailSkeleton } from "@/components/profile-detail-skeleton";
@@ -111,8 +112,7 @@ function FieldValue({ value }: { value: string }) {
       {entries.map((entry, index) => {
         const href = isHttpUrl(entry) ? entry : null;
         return (
-          <span key={`${entry}-${index}`}>
-            {index ? <br /> : null}
+          <span className="detail-value__line" key={`${entry}-${index}`}>
             {href ? (
               <a href={href} target="_blank" rel="noreferrer">
                 {entry}
@@ -225,7 +225,13 @@ async function PerformerContent({
                   {fields.map(({ label, value }) => (
                     <div className="detail-hero__field" key={label}>
                       <dt>{label}</dt>
-                      <dd>{value || "—"}</dd>
+                      <dd>
+                        {label === "Other Names" && value ? (
+                          <ExpandableOtherNames value={value} />
+                        ) : (
+                          value || "—"
+                        )}
+                      </dd>
                     </div>
                   ))}
                 </dl>

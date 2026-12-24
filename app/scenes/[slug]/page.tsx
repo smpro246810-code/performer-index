@@ -247,16 +247,9 @@ async function SceneDetailContent({
                 ) : null}
               </div>
             ) : null}
-            {isHttpUrl(scene.videoUrl) ? (
-              <a
-                className="scene-detail__watch"
-                href={scene.videoUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open full-length video <span aria-hidden="true">↗</span>
-              </a>
-            ) : null}
+            <button className="scene-detail__watch" type="button">
+              Open full-length video <span aria-hidden="true">↗</span>
+            </button>
           </div>
         </div>
 
