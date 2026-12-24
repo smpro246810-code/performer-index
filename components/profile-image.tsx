@@ -8,6 +8,7 @@ export function ProfileImage({
   alt,
   label,
   fallbackSources = [],
+  eager = false,
   onImageLoad,
   onImageError,
 }: {
@@ -15,6 +16,7 @@ export function ProfileImage({
   alt: string;
   label: string;
   fallbackSources?: string[];
+  eager?: boolean;
   onImageLoad?: (src: string) => void;
   onImageError?: (src: string) => void;
 }) {
@@ -42,7 +44,8 @@ export function ProfileImage({
       fill
       unoptimized
       sizes="(max-width: 640px) 48vw, (max-width: 1024px) 30vw, 240px"
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
       referrerPolicy="no-referrer"
       onLoad={() => onImageLoad?.(currentSource)}
       onError={() => {

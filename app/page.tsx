@@ -312,7 +312,13 @@ function queryHref(
   return query ? `/?${query}` : "/";
 }
 
-function ProfileCard({ performer }: { performer: Performer }) {
+function ProfileCard({
+  performer,
+  eagerImage = false,
+}: {
+  performer: Performer;
+  eagerImage?: boolean;
+}) {
   const imageSources = performer.imageUrls.flatMap((source) => {
     const imageSrc = getImageSource(source);
     return imageSrc ? [imageSrc] : [];
@@ -333,6 +339,7 @@ function ProfileCard({ performer }: { performer: Performer }) {
               fallbackSources={imageSources.slice(1)}
               alt={`${performer.name} profile`}
               label={performer.name}
+              eager={eagerImage}
             />
           ) : (
             <div className="image-placeholder">
@@ -656,10 +663,11 @@ async function DirectoryContent({
               />
               <ProfileViewToggle>
                 <div className="profile-grid" id="profile-grid">
-                  {pageResult.records.map((performer) => (
+                  {pageResult.records.map((performer, index) => (
                     <ProfileCard
                       key={`${performer.category}:${performer.id}`}
                       performer={performer}
+                      eagerImage={index === 0}
                     />
                   ))}
                 </div>

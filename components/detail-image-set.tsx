@@ -33,6 +33,7 @@ export function DetailImageSet({
               fallbackSources={sources.slice(1)}
               alt={`${name} profile`}
               label={name}
+              eager
               onImageLoad={setHeroSource}
               onImageError={(source) => {
                 setFailedSources((current) => new Set(current).add(source));

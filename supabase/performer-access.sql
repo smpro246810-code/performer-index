@@ -160,11 +160,16 @@ as $function$
      );
 $function$;
 
-revoke all on table public."Pornstars", public."OF Models", public."Celebs", public.performer_directory from anon;
+revoke all on table public."Pornstars", public."OF Models", public."Celebs", public.performer_directory from anon, authenticated;
 grant select on table public."Pornstars", public."OF Models", public."Celebs", public.performer_directory to authenticated;
 
 revoke all on function public.search_performers(text) from public, anon;
 grant execute on function public.search_performers(text) to authenticated;
+
+-- RLS must be enabled for the policies below to take effect.
+alter table public."Pornstars" enable row level security;
+alter table public."OF Models" enable row level security;
+alter table public."Celebs" enable row level security;
 
 drop policy if exists "Authenticated users can read Pornstars"
   on public."Pornstars";

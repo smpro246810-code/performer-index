@@ -1,23 +1,76 @@
 # Performer Index
 
-A private, read-only directory backed by Supabase. The supplied `schema.sql` defines the `public."Pornstars"`, `public."OF Models"`, and `public."Celebs"` tables; the app reads all three through the normalized `public.performer_directory` view.
+A private, read-only directory built with Next.js and Supabase. The app reads performer records from the `performer_directory` view and requires a Supabase Auth account to use the directory.
+
+## Requirements
+
+- Node.js and npm
+- A Supabase project
 
 ## Supabase setup
 
-1. In the Supabase SQL Editor, run [`supabase/performer-access.sql`](./supabase/performer-access.sql). It creates a `security_invoker` view, enables trigram-based fuzzy name/alias search, grants authenticated read access, revokes anonymous access, and adds an RLS `SELECT` policy. If you already ran the setup, run the updated SQL again to add fuzzy search and the additional filter columns.
-2. In Supabase Auth, enable Email, disable public sign-ups, then open **Authentication → Users → Add user → Create new user**. Set the user's email and password there; those are the credentials they enter at `/login`. These are Supabase Auth credentials—not your Supabase dashboard login, database password, or publishable key. The app currently has no invite-link acceptance or password-reset flow, so create the user with a password in the dashboard.
-3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key from your Supabase project settings. Never use a service-role key in the app, and do not commit `.env.local`.
+### New database
 
-The browser never queries Supabase directly. Server-side queries use the signed-in user's cookie and are protected by RLS. The performer list uses database-side fuzzy name/alias search, filters, sorting, and pagination; only the current page is rendered.
+1. In the Supabase SQL Editor, run [`schema.sql`](./schema.sql) to create the tables and initial schema.
+2. Run [`supabase/performer-access.sql`](./supabase/performer-access.sql). It configures the read-only view and search function, removes anonymous access, enables row level security (RLS) on all three performer tables, and grants signed-in users read access.
 
-Cards and profile galleries use the `Image URL` value from Supabase directly. Images load lazily from their HTTPS source and skip the Next.js optimizer so hosts from the data do not need a build-time allowlist.
+### Existing database
 
-The UI shows **All profiles**, **Pornstars**, **OF Models**, and **Celebs**. Cards and profile pages show category badges (**Pornstar**, **OF Model**, or **Celeb**). OF Models use `Model` for the display name and fall back to `Profile Pic (180 x 240)` when `Image URL` is empty. Celebs use `Celebrity` for the display name and fall back to `Profile Pic (180 x 270)` when `Image URL` is empty.
+Run [`supabase/performer-access.sql`](./supabase/performer-access.sql) in the SQL Editor. It can be run again to reapply the access rules and policies.
 
-## Run locally
+### Create a private sign-in
 
-```powershell
-npm run dev
+1. In Supabase, open **Authentication → Providers → Email** and disable **Allow new users to sign up**.
+2. In **Authentication → Users**, create the account you will use to sign in to this app. Do not create accounts for people who should not see the directory.
+3. Keep the Supabase project URL and publishable key handy for the environment setup below. The publishable key (or legacy anon key) is intended for client apps; never put a `service_role` or secret key in this project.
+
+## Database access model
+
+- Anonymous database access is revoked.
+- RLS is enabled on `Pornstars`, `OF Models`, and `Celebs`.
+- The RLS policies allow `SELECT` for the `authenticated` role. No insert, update, or delete access is granted by the setup script.
+- The policy allows **every signed-in Supabase user** to read all performer rows. Keep public sign-ups disabled and only create accounts for trusted users.
+- For a single-account allowlist, replace each policy's `using (true)` condition with `using (auth.uid() = 'YOUR-USER-UUID'::uuid)`. Get the UUID from **Authentication → Users** and apply the same condition to all three tables. This makes the database enforce the account restriction even if another account is created later.
+
+The app also checks the signed-in session before querying Supabase. Keep both the app auth check and the database RLS rules in place; the database rules protect data even if a request bypasses the UI.
+
+## Environment variables
+
+Copy [`.env.example`](./.env.example) to `.env.local` and enter your project values:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR-PUBLISHABLE-KEY
 ```
 
-Open `http://localhost:3000/login` and sign in with the email/password created in Supabase Auth. Run `npm run lint` and `npm run build` to validate the app.
+In PowerShell:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+`.env.local` is ignored by Git. For a hosted deployment, add the same variables in the host's environment-variable settings instead of committing them.
+
+## Run and verify locally
+
+```powershell
+npm.cmd install
+npm.cmd run dev
+```
+
+Open <http://localhost:3000/login> and sign in with the account created in Supabase Auth.
+
+Before deployment, run:
+
+```powershell
+npm.cmd run lint
+npm.cmd run build
+```
+
+## Deploy
+
+Deploy this repository to a platform that supports the project's Next.js version. Add the two Supabase environment variables in the deployment settings, then deploy. The directory remains behind Supabase authentication; do not enable public sign-ups unless you intend to give every new account read access under the default RLS policies.
+
+## Images and privacy
+
+Profile images load directly from the HTTPS URLs stored in Supabase; this app does not copy them into Supabase Storage. The image host can receive a visitor's network request when a profile is viewed. Only store and link to images you have permission to use.

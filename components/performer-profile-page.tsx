@@ -8,7 +8,6 @@ import { ProfileDetailSkeleton } from "@/components/profile-detail-skeleton";
 import { titleCaseValue } from "@/lib/format";
 import {
   categoryBadgeLabels,
-  categoryLabels,
   getPerformerBySlug,
   type Category,
 } from "@/lib/performers";
