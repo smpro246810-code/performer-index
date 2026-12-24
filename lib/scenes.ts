@@ -19,6 +19,7 @@ export type Scene = {
   malePerformers: string[];
   femalePerformers: string[];
   screenCapsCount: number | null;
+  metadata?: Record<string, unknown>;
 };
 
 export type SceneSort =
@@ -102,7 +103,11 @@ function urls(value: string): string[] {
     .filter(Boolean);
 }
 
-function toScene(row: Record<string, unknown>, index: number): Scene {
+function toScene(
+  row: Record<string, unknown>,
+  index: number,
+  includeMetadata = false,
+): Scene {
   const id = field(row, "ID");
   return {
     id: id || String(index),
@@ -122,7 +127,16 @@ function toScene(row: Record<string, unknown>, index: number): Scene {
       field(row, "Female Tag Partner", "Female Partners"),
     ),
     screenCapsCount: countItems(field(row, "ScreenCaps")),
+    ...(includeMetadata ? { metadata: row } : {}),
   };
+}
+
+export function sceneTitleSlug(title: string): string {
+  return title
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-|-$/g, "") || "scene";
 }
 
 function sceneTableName(performerName: string, category: Category): string {
@@ -132,6 +146,29 @@ function sceneTableName(performerName: string, category: Category): string {
     celebrities: "celeb",
   }[category];
   return `${prefix}__${performerName}`;
+}
+
+export async function getSceneForPerformer(
+  performerName: string,
+  category: Category,
+  sceneId: string,
+): Promise<Scene | null> {
+  const supabase = await createClient();
+  const client = supabase as unknown as SupabaseClient;
+  const tableName = sceneTableName(performerName, category);
+  const { data, error } = await client
+    .from(tableName)
+    .select("*")
+    .eq("ID", sceneId)
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205") return null;
+    throw new Error(`Could not load scene ${sceneId}: ${error.message}`);
+  }
+  return data
+    ? toScene(data as Record<string, unknown>, 0, true)
+    : null;
 }
 
 function stringArray(

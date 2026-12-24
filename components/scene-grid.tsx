@@ -5,20 +5,23 @@ import {
   TrackLinkPending,
 } from "@/components/grid-loading";
 import { SceneThumbnail } from "@/components/scene-thumbnail";
-import { isHttpUrl } from "@/lib/image-urls";
+import { performerSlug, type Category } from "@/lib/performers";
 import type {
   Scene,
   SceneFilterOptions,
   SceneFilters,
   SceneSort,
 } from "@/lib/scenes";
+import { sceneTitleSlug } from "@/lib/scenes";
 
 function SceneCard({
   scene,
   performerName,
+  category,
 }: {
   scene: Scene;
   performerName: string;
+  category: Category;
 }) {
   const withPerformers = [
     ...scene.femalePerformers,
@@ -81,17 +84,19 @@ function SceneCard({
     </>
   );
 
-  return isHttpUrl(scene.videoUrl) ? (
-    <a
+  const detailParams = new URLSearchParams({
+    performer: performerSlug(performerName),
+    category,
+    id: scene.id,
+  });
+
+  return (
+    <Link
       className="scene-card"
-      href={scene.videoUrl}
-      target="_blank"
-      rel="noreferrer"
+      href={`/scenes/${sceneTitleSlug(scene.title)}?${detailParams.toString()}`}
     >
       {content}
-    </a>
-  ) : (
-    <article className="scene-card">{content}</article>
+    </Link>
   );
 }
 
@@ -185,6 +190,7 @@ export function SceneGrid({
   result,
   filters,
   performerName,
+  category,
   path,
 }: {
   result: {
@@ -199,6 +205,7 @@ export function SceneGrid({
   };
   filters: SceneFilters;
   performerName: string;
+  category: Category;
   path: string;
 }) {
   return (
@@ -228,6 +235,7 @@ export function SceneGrid({
                 key={scene.id}
                 scene={scene}
                 performerName={performerName}
+                category={category}
               />
             ))}
           </div>

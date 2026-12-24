@@ -277,6 +277,7 @@ async function PerformerContent({
         result={scenes}
         filters={sceneFilters}
         performerName={performer.name}
+        category={performer.category}
         path={profilePath}
       />
     </article>

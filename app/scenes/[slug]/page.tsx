@@ -1,0 +1,284 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { io } from "next/cache";
+import { notFound } from "next/navigation";
+import { SceneThumbnail } from "@/components/scene-thumbnail";
+import {
+  findPerformerDirectoryEntries,
+  getPerformerBySlug,
+  performerSlug as createPerformerSlug,
+} from "@/lib/performers";
+import { getSceneForPerformer, sceneTitleSlug } from "@/lib/scenes";
+import { isHttpUrl } from "@/lib/image-urls";
+import type { Category } from "@/lib/performers";
+
+type SearchParams = Record<string, string | string[] | undefined>;
+type SceneDetailPageProps = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<SearchParams>;
+};
+
+function firstValue(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
+function displayValue(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map(displayValue).filter(Boolean).join(", ");
+  }
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function formatReleaseDate(value: string): string {
+  if (/^\d{4}$/.test(value.trim())) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+const categoryPaths: Record<Category, string> = {
+  pornstars: "pornstar",
+  "of-models": "model",
+  celebrities: "celeb",
+};
+
+export default function SceneDetailPage(props: SceneDetailPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="site-shell scene-detail-page" aria-busy="true">
+          <p className="scene-detail__loading">Loading scene...</p>
+        </main>
+      }
+    >
+      <SceneDetailContent {...props} />
+    </Suspense>
+  );
+}
+
+async function SceneDetailContent({
+  params,
+  searchParams,
+}: SceneDetailPageProps) {
+  await io();
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const performerSlug = firstValue(query.performer);
+  const categoryValue = firstValue(query.category);
+  const sceneId = firstValue(query.id);
+
+  if (
+    !performerSlug ||
+    !sceneId ||
+    !Object.hasOwn(categoryPaths, categoryValue)
+  ) {
+    notFound();
+  }
+
+  const category = categoryValue as Category;
+  const performer = await getPerformerBySlug(performerSlug);
+  if (!performer || performer.category !== category) notFound();
+
+  const scene = await getSceneForPerformer(performer.name, category, sceneId);
+  if (!scene || sceneTitleSlug(scene.title) !== slug) notFound();
+
+  const scenePerformers = [
+    scene.mainPerformer || performer.name,
+    ...scene.femalePerformers,
+    ...scene.malePerformers,
+  ];
+  const listedPerformers = [
+    ...new Map(
+      scenePerformers
+        .filter(Boolean)
+        .map((name) => [name.toLocaleLowerCase(), name] as const),
+    ).values(),
+  ];
+  const directoryPerformers = await findPerformerDirectoryEntries(
+    listedPerformers.slice(1),
+  );
+  const directoryPerformersByName = new Map(
+    directoryPerformers.map((entry) => [
+      entry.name.trim().toLocaleLowerCase(),
+      entry,
+    ]),
+  );
+  const metadataValue = (label: string) =>
+    displayValue(scene.metadata?.[label]);
+  const leftMetadataLabels = ["Video Link", "Pics Set"];
+  const rightMetadataLabels = [
+    "Original URL",
+    "Data18/IAFD URL",
+    "Data18 Trailer URL",
+  ];
+  const renderMetadataField = (label: string) => {
+    const value = metadataValue(label);
+    if (!value) return null;
+    return (
+      <div className="scene-detail__metadata-row" key={label}>
+        <dt>{label}</dt>
+        <dd>
+          {value
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map((line, index) => (
+              <span
+                className="scene-detail__metadata-value-line"
+                key={`${label}-${index}`}
+              >
+                {isHttpUrl(line) ? (
+                  <a href={line} target="_blank" rel="noreferrer">
+                    {line}
+                  </a>
+                ) : (
+                  line
+                )}
+              </span>
+            ))}
+        </dd>
+      </div>
+    );
+  };
+
+  return (
+    <main className="site-shell scene-detail-page">
+      <a
+        className="scene-detail__back text-link"
+        href={`/${categoryPaths[category]}/${performerSlug}#scenes`}
+      >
+        <span aria-hidden="true">←</span> Back to {performer.name}&apos;s scenes
+      </a>
+
+      <article className="scene-detail">
+        <header className="scene-detail__heading">
+          <p className="eyebrow eyebrow--muted">SCENE</p>
+          <h1>{scene.title}</h1>
+          <p className="scene-detail__performers">
+            {listedPerformers.map((name, index) => {
+              const directoryEntry = directoryPerformersByName.get(
+                name.toLocaleLowerCase(),
+              );
+              return (
+                <span key={`${name}-${index}`}>
+                  {index > 0 ? ", " : ""}
+                  {index > 0 && directoryEntry ? (
+                    <Link
+                      href={`/${categoryPaths[directoryEntry.category as Category]}/${createPerformerSlug(directoryEntry.name)}`}
+                    >
+                      {name}
+                    </Link>
+                  ) : (
+                    name
+                  )}
+                </span>
+              );
+            })}
+          </p>
+        </header>
+
+        <div className="scene-detail__media">
+          <div className="scene-detail__thumbnail">
+            <SceneThumbnail
+              directSources={scene.thumbnailCandidates}
+              pageSources={[scene.originalUrl, scene.data18Url]}
+              title={scene.title}
+              performerName={performer.name}
+            />
+          </div>
+          <div className="scene-detail__below">
+            {scene.duration ||
+            scene.releaseDate ||
+            scene.studio ||
+            scene.site ? (
+              <div className="scene-detail__facts">
+                {scene.duration ? (
+                  <span className="scene-detail__fact">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3.5 2" />
+                    </svg>
+                    <span>{scene.duration}</span>
+                  </span>
+                ) : null}
+                {scene.releaseDate ? (
+                  <span className="scene-detail__fact">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3.5" y="5" width="17" height="16" rx="2" />
+                      <path d="M7.5 3v4M16.5 3v4M4 9.5h16" />
+                    </svg>
+                    <span>{formatReleaseDate(scene.releaseDate)}</span>
+                  </span>
+                ) : null}
+                {scene.studio ? (
+                  <span className="scene-detail__fact scene-detail__fact--text">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="2.5" y="5" width="13.5" height="14" rx="2" />
+                      <path d="m16 9 5-3v12l-5-3" />
+                    </svg>
+                    <strong>Studio:</strong>
+                    <span>{scene.studio}</span>
+                  </span>
+                ) : null}
+                {scene.site ? (
+                  <span className="scene-detail__fact scene-detail__fact--text">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="2.5" y="5" width="13.5" height="14" rx="2" />
+                      <path d="m16 9 5-3v12l-5-3" />
+                    </svg>
+                    <strong>Site:</strong>
+                    <span>{scene.site}</span>
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            {isHttpUrl(scene.videoUrl) ? (
+              <a
+                className="scene-detail__watch"
+                href={scene.videoUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open full-length video <span aria-hidden="true">↗</span>
+              </a>
+            ) : null}
+          </div>
+        </div>
+
+        <section
+          className="scene-detail__metadata"
+          aria-labelledby="scene-metadata-title"
+        >
+          <h2 id="scene-metadata-title">Scene Metadata</h2>
+          <dl>
+            <div className="scene-detail__metadata-column">
+              {leftMetadataLabels.map(renderMetadataField)}
+            </div>
+            <div className="scene-detail__metadata-column">
+              {rightMetadataLabels.map(renderMetadataField)}
+            </div>
+            {metadataValue("TeleLabel") ? (
+              <div className="scene-detail__metadata-row scene-detail__metadata-row--full">
+                <dt>TeleLabel</dt>
+                <dd>{metadataValue("TeleLabel")}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </section>
+      </article>
+    </main>
+  );
+}

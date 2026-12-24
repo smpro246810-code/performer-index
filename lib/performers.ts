@@ -290,3 +290,23 @@ export async function getPerformerBySlug(
   const match = data?.find((row) => performerSlug(row.name) === normalizedSlug);
   return match ? toPerformer(match) : undefined;
 }
+
+export async function findPerformerDirectoryEntries(names: string[]) {
+  const requestedNames = new Set(
+    names.map((name) => name.trim().toLocaleLowerCase()).filter(Boolean),
+  );
+  if (!requestedNames.size) return [];
+
+  const supabase = await getAuthenticatedClient();
+  const { data, error } = await supabase
+    .from("performer_directory")
+    .select("name, category");
+
+  if (error) {
+    throw new Error(`Could not find scene performers: ${error.message}`);
+  }
+
+  return (data ?? []).filter((entry) =>
+    requestedNames.has(entry.name.trim().toLocaleLowerCase()),
+  );
+}
