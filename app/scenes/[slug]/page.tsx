@@ -130,24 +130,22 @@ async function SceneDetailContent({
       <div className="scene-detail__metadata-row" key={label}>
         <dt>{label}</dt>
         <dd>
-          {lines.length === 0 ? (
-            "—"
-          ) : (
-            lines.map((line, index) => (
-              <span
-                className="scene-detail__metadata-value-line"
-                key={`${label}-${index}`}
-              >
-                {isHttpUrl(line) ? (
-                  <a href={line} target="_blank" rel="noreferrer">
-                    {line}
-                  </a>
-                ) : (
-                  line
-                )}
-              </span>
-            ))
-          )}
+          {lines.length === 0
+            ? "—"
+            : lines.map((line, index) => (
+                <span
+                  className="scene-detail__metadata-value-line"
+                  key={`${label}-${index}`}
+                >
+                  {isHttpUrl(line) ? (
+                    <a href={line} target="_blank" rel="noreferrer">
+                      {line}
+                    </a>
+                  ) : (
+                    line
+                  )}
+                </span>
+              ))}
         </dd>
       </div>
     );
@@ -207,7 +205,9 @@ async function SceneDetailContent({
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 7v5l3.5 2" />
                     </svg>
-                    <span className="scene-detail__fact-copy">{scene.duration}</span>
+                    <span className="scene-detail__fact-copy">
+                      {scene.duration}
+                    </span>
                   </span>
                 ) : null}
                 {scene.releaseDate ? (
@@ -247,9 +247,9 @@ async function SceneDetailContent({
                 ) : null}
               </div>
             ) : null}
-            <button className="scene-detail__watch" type="button">
+            {/* <button className="scene-detail__watch" type="button">
               Open full-length video <span aria-hidden="true">↗</span>
-            </button>
+            </button> */}
           </div>
         </div>
 
