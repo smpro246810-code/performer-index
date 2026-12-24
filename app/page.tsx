@@ -484,12 +484,14 @@ async function DirectoryContent({
           </p>
         </div>
 
-        <div
-          key={JSON.stringify({ ...filters, q: "" })}
-          className="filter-form-shell"
-        >
+        <div className="filter-form-shell">
           <MobileFilterPanel>
-            <Form id="profile-filter-form" className="filter-bar" action="/">
+            <Form
+              key={JSON.stringify({ ...filters, q: "" })}
+              id="profile-filter-form"
+              className="filter-bar"
+              action="/"
+            >
               <TrackFormPending />
               {filters.category ? (
                 <input type="hidden" name="category" value={filters.category} />
