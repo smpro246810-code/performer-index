@@ -299,11 +299,14 @@ export async function getScenesForPerformer(
   );
   const requestedPage = Math.max(1, Math.floor(filters.page ?? 1));
   const query = filters.q?.trim().slice(0, 120) ?? "";
+  const networkStudio = normalizeValues(filters.networkStudio);
   const selected = {
     maleTagPartner: normalizeValues(filters.maleTagPartner),
     femaleTagPartner: normalizeValues(filters.femaleTagPartner),
-    networkStudio: normalizeValues(filters.networkStudio),
-    siteWebserie: normalizeValues(filters.siteWebserie),
+    networkStudio,
+    siteWebserie: networkStudio.length
+      ? normalizeValues(filters.siteWebserie)
+      : [],
   };
   const sort = normalizeSort(filters.sort);
   const sortColumn = {
@@ -392,6 +395,7 @@ export async function getScenesForPerformer(
   const hasNetworkSiteFilters =
     selected.networkStudio.length > 0 || selected.siteWebserie.length > 0;
   let filteredRows: Record<string, unknown>[] | null = null;
+  let networkDependentSites: string[] | null = null;
   let total = countResponse.count ?? 0;
 
   if (hasNetworkSiteFilters) {
@@ -421,18 +425,31 @@ export async function getScenesForPerformer(
     const selectedSite = new Set(
       selected.siteWebserie.map((value) => value.toLocaleLowerCase()),
     );
-    filteredRows = matchingBaseRows.filter((row) => {
-      const network = columns.network
-        ? field(row, columns.network).toLocaleLowerCase()
-        : "";
-      const site = columns.site
-        ? field(row, columns.site).toLocaleLowerCase()
-        : "";
-      return (
-        (!selectedNetwork.size || selectedNetwork.has(network)) &&
-        (!selectedSite.size || selectedSite.has(site))
-      );
-    });
+    const networkMatchedRows = selectedNetwork.size
+      ? matchingBaseRows.filter((row) => {
+          const network = columns.network
+            ? field(row, columns.network).toLocaleLowerCase()
+            : "";
+          return selectedNetwork.has(network);
+        })
+      : matchingBaseRows;
+    if (selectedNetwork.size) {
+      networkDependentSites = [
+        ...new Set(
+          networkMatchedRows
+            .map((row) => (columns.site ? field(row, columns.site) : ""))
+            .filter(Boolean),
+        ),
+      ].sort((first, second) => first.localeCompare(second));
+    }
+    filteredRows = selectedSite.size
+      ? networkMatchedRows.filter((row) => {
+          const site = columns.site
+            ? field(row, columns.site).toLocaleLowerCase()
+            : "";
+          return selectedSite.has(site);
+        })
+      : networkMatchedRows;
     total = filteredRows.length;
   }
 
@@ -455,9 +472,12 @@ export async function getScenesForPerformer(
     rows = (data ?? []) as Record<string, unknown>[];
   }
   // A missing or stale RPC schema cache falls back to the same values from the scene table.
-  const filterOptions = optionsResponse.error
+  const baseFilterOptions = optionsResponse.error
     ? await readFilterOptionsFromTable(client, tableName, columns)
     : readFilterOptions(optionsResponse.data);
+  const filterOptions = networkDependentSites
+    ? { ...baseFilterOptions, siteWebserie: networkDependentSites }
+    : baseFilterOptions;
 
   return {
     records: rows.map((row, index) =>

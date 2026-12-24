@@ -709,6 +709,13 @@ select {
   outline-offset: 2px;
 }
 
+.multi-select-combobox__trigger:disabled,
+.multi-select-combobox__toggle:disabled,
+.multi-select-combobox__clear-icon:disabled {
+  color: #a3aaa4;
+  cursor: not-allowed;
+}
+
 .multi-select-combobox__placeholder {
   color: #8b948e;
   flex: 0 0 auto;

@@ -10,6 +10,9 @@ type MultiSelectComboboxProps = {
   placeholder: string;
   defaultValue: string[];
   stripNumericSuffix?: boolean;
+  disabled?: boolean;
+  selectedValues?: string[];
+  onSelectionChange?: (values: string[]) => void;
 };
 
 export function MultiSelectCombobox({
@@ -19,8 +22,12 @@ export function MultiSelectCombobox({
   placeholder,
   defaultValue,
   stripNumericSuffix = false,
+  disabled = false,
+  selectedValues,
+  onSelectionChange,
 }: MultiSelectComboboxProps) {
-  const [selected, setSelected] = useState(defaultValue);
+  const [internalSelected, setInternalSelected] = useState(defaultValue);
+  const selected = selectedValues ?? internalSelected;
   const [visibleCount, setVisibleCount] = useState(defaultValue.length);
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
@@ -42,6 +49,12 @@ export function MultiSelectCombobox({
     options.length > 0 && options.every((option) => selected.includes(option));
   const visibleSelections = selected.slice(0, visibleCount);
   const hiddenSelectionCount = selected.length - visibleSelections.length;
+
+  function updateSelection(next: string[]) {
+    if (selectedValues === undefined) setInternalSelected(next);
+    setVisibleCount(next.length);
+    onSelectionChange?.(next);
+  }
 
   useEffect(() => {
     const trigger = triggerRef.current;
@@ -92,14 +105,14 @@ export function MultiSelectCombobox({
     if (!form) return;
 
     function clearSelection() {
-      setSelected([]);
+      updateSelection([]);
       setSearch("");
       setOpen(false);
     }
 
     form.addEventListener("reset", clearSelection);
     return () => form.removeEventListener("reset", clearSelection);
-  }, []);
+  }, [onSelectionChange, selectedValues]);
 
   useEffect(() => {
     if (!open) return;
@@ -122,15 +135,15 @@ export function MultiSelectCombobox({
   }, [open]);
 
   function toggleOption(option: string) {
-    setSelected((current) =>
-      current.includes(option)
-        ? current.filter((value) => value !== option)
-        : [...current, option],
+    updateSelection(
+      selected.includes(option)
+        ? selected.filter((value) => value !== option)
+        : [...selected, option],
     );
   }
 
   function toggleAll() {
-    setSelected(allSelected ? [] : [...options]);
+    updateSelection(allSelected ? [] : [...options]);
   }
 
   return (
@@ -143,6 +156,7 @@ export function MultiSelectCombobox({
           aria-haspopup="listbox"
           aria-label={`${label}: ${selected.length} selected`}
           className="multi-select-combobox__trigger"
+          disabled={disabled}
           type="button"
           onClick={() => setOpen((current) => !current)}
         >
@@ -184,8 +198,9 @@ export function MultiSelectCombobox({
             aria-label={`Clear ${label} selections`}
             className="multi-select-combobox__clear-icon"
             title={`Clear ${label} selections`}
+            disabled={disabled}
             type="button"
-            onClick={() => setSelected([])}
+            onClick={() => updateSelection([])}
           >
             <svg aria-hidden="true" viewBox="0 0 12 12">
               <path d="m3 3 6 6M9 3 3 9" />
@@ -196,6 +211,7 @@ export function MultiSelectCombobox({
           aria-label={`${open ? "Close" : "Open"} ${label} options`}
           aria-expanded={open}
           className="multi-select-combobox__toggle"
+          disabled={disabled}
           type="button"
           onClick={() => setOpen((current) => !current)}
         >
@@ -204,7 +220,7 @@ export function MultiSelectCombobox({
           </svg>
         </button>
       </div>
-      {open ? (
+      {open && !disabled ? (
         <div className="multi-select-combobox__popover">
           <label className="multi-select-combobox__search">
             <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -281,7 +297,13 @@ export function MultiSelectCombobox({
         </div>
       ) : null}
       {selected.map((option) => (
-        <input key={option} name={name} type="hidden" value={option} />
+        <input
+          disabled={disabled}
+          key={option}
+          name={name}
+          type="hidden"
+          value={option}
+        />
       ))}
     </div>
   );

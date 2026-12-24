@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useGridLoading } from "@/components/grid-loading";
 import { MobileFilterPanel } from "@/components/mobile-filter-panel";
 import { MultiSelectCombobox } from "@/components/multi-select-combobox";
+import type { Category } from "@/lib/performers";
 import type { SceneFilterOptions, SceneFilters, SceneSort } from "@/lib/scenes";
 
 const sortLabels: Record<SceneSort, string> = {
@@ -25,10 +26,14 @@ const searchDebounceMs = 400;
 
 export function SceneFiltersBar({
   path,
+  performerSlug,
+  category,
   filters,
   options,
 }: {
   path: string;
+  performerSlug: string;
+  category: Category;
   filters: SceneFilters;
   options: SceneFilterOptions;
 }) {
@@ -38,13 +43,82 @@ export function SceneFiltersBar({
   const formRef = useRef<HTMLFormElement>(null);
   const [query, setQuery] = useState(filters.q ?? "");
   const [direction, setDirection] = useState(filters.direction ?? "asc");
+  const [networkSelection, setNetworkSelection] = useState(
+    filters.networkStudio ?? [],
+  );
+  const [siteSelection, setSiteSelection] = useState(
+    filters.networkStudio?.length ? (filters.siteWebserie ?? []) : [],
+  );
+  const [siteOptions, setSiteOptions] = useState(options.siteWebserie);
+  const [siteOptionsLoading, setSiteOptionsLoading] = useState(false);
+
+  const updateNetworkSelection = useCallback((values: string[]) => {
+    setNetworkSelection(values);
+    setSiteSelection([]);
+    setSiteOptions([]);
+    setSiteOptionsLoading(values.length > 0);
+  }, []);
 
   useEffect(() => {
     // Keep the input in sync with the server-rendered query after navigation.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setQuery(filters.q ?? "");
     setDirection(filters.direction ?? "asc");
-  }, [filters.direction, filters.q]);
+    setNetworkSelection(filters.networkStudio ?? []);
+    setSiteSelection(
+      filters.networkStudio?.length ? (filters.siteWebserie ?? []) : [],
+    );
+    setSiteOptions(options.siteWebserie);
+  }, [
+    filters.direction,
+    filters.networkStudio,
+    filters.q,
+    filters.siteWebserie,
+    options.siteWebserie,
+  ]);
+
+  useEffect(() => {
+    if (!networkSelection.length) {
+      setSiteOptions([]);
+      setSiteOptionsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const params = new URLSearchParams({ performer: performerSlug, category });
+    for (const studio of networkSelection)
+      params.append("networkStudio", studio);
+    setSiteOptionsLoading(true);
+
+    void fetch(`/api/scene-filter-options?${params.toString()}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load matching sites.");
+        return (await response.json()) as { siteWebserie?: unknown };
+      })
+      .then((result) => {
+        if (!Array.isArray(result.siteWebserie)) {
+          setSiteOptions([]);
+          return;
+        }
+        setSiteOptions(
+          result.siteWebserie.filter(
+            (value): value is string => typeof value === "string",
+          ),
+        );
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setSiteOptions([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSiteOptionsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [category, networkSelection, performerSlug]);
 
   const navigateWithForm = useCallback(
     (form: HTMLFormElement, overrides?: Record<string, string>) => {
@@ -173,13 +247,24 @@ export function SceneFiltersBar({
               options={options.networkStudio}
               placeholder="Network/Studio"
               defaultValue={filters.networkStudio ?? []}
+              selectedValues={networkSelection}
+              onSelectionChange={updateNetworkSelection}
             />
             <MultiSelectCombobox
               label="Site/Webserie"
               name="siteWebserie"
-              options={options.siteWebserie}
-              placeholder="Site/Webserie"
-              defaultValue={filters.siteWebserie ?? []}
+              options={siteOptions}
+              placeholder={
+                networkSelection.length
+                  ? siteOptionsLoading
+                    ? "Loading matching options..."
+                    : "Site/Webserie"
+                  : "Select Network/Studio first"
+              }
+              defaultValue={siteSelection}
+              selectedValues={siteSelection}
+              onSelectionChange={setSiteSelection}
+              disabled={!networkSelection.length || siteOptionsLoading}
             />
           </div>
         </fieldset>

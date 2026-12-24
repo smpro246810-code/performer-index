@@ -227,6 +227,8 @@ export function SceneGrid({
       </div>
       <SceneFiltersBar
         path={path}
+        performerSlug={performerSlug(performerName)}
+        category={category}
         filters={{ ...filters, sort: result.sort }}
         options={result.filterOptions}
       />
