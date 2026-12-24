@@ -24,10 +24,7 @@ export function ProfileGallery({ images }: { images: GalleryImage[] }) {
       </div>
       <div className="detail-gallery__grid">
         {images.map((image, index) => (
-          <div
-            className="detail-gallery__image"
-            key={`${image.src}-${index}`}
-          >
+          <div className="detail-gallery__image" key={`${image.src}-${index}`}>
             <ProfileImage
               src={image.src}
               alt={image.alt}

@@ -10,7 +10,9 @@ type DebouncedSearchInputProps = {
 
 const searchDebounceMs = 400;
 
-export function DebouncedSearchInput({ value: initialValue }: DebouncedSearchInputProps) {
+export function DebouncedSearchInput({
+  value: initialValue,
+}: DebouncedSearchInputProps) {
   const [value, setValue] = useState(initialValue);
   const router = useRouter();
   const { setPending } = useGridLoading();

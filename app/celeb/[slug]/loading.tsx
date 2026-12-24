@@ -13,14 +13,20 @@ export default function Loading() {
             performer<span>index</span>
           </span>
         </Link>
-        <span className="detail-loading__header-placeholder" aria-hidden="true" />
+        <span
+          className="detail-loading__header-placeholder"
+          aria-hidden="true"
+        />
       </header>
 
       <ProfileDetailSkeleton />
 
       <footer className="site-footer">
         <span>Performer Index</span>
-        <span className="detail-loading__footer-placeholder" aria-hidden="true" />
+        <span
+          className="detail-loading__footer-placeholder"
+          aria-hidden="true"
+        />
       </footer>
     </main>
   );

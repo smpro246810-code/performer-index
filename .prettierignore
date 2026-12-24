@@ -1,0 +1,12 @@
+.next/
+out/
+build/
+coverage/
+.vercel/
+node_modules/
+next-env.d.ts
+tsconfig.tsbuildinfo
+package-lock.json
+.env*
+schema.sql
+supabase/**/*.sql

@@ -839,7 +839,10 @@ select {
   font: inherit;
   font-size: 11px;
   padding: 7px 13px;
-  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
 }
 
 .profile-view-toggle button:hover,
@@ -857,7 +860,9 @@ select {
 
 .profile-view--list .profile-card {
   border-radius: 10px;
-  transition: border-color 160ms ease, background 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
 }
 
 .profile-view--list .profile-card:hover {

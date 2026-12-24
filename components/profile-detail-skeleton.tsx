@@ -16,12 +16,15 @@ export function ProfileDetailSkeleton() {
             {Array.from({ length: 3 }, (_, sectionIndex) => (
               <section className="detail-hero__section" key={sectionIndex}>
                 <div className="detail-skeleton__heading" />
-                {Array.from({ length: sectionIndex === 0 ? 3 : 2 }, (_, rowIndex) => (
-                  <div className="detail-skeleton__hero-row" key={rowIndex}>
-                    <span />
-                    <span />
-                  </div>
-                ))}
+                {Array.from(
+                  { length: sectionIndex === 0 ? 3 : 2 },
+                  (_, rowIndex) => (
+                    <div className="detail-skeleton__hero-row" key={rowIndex}>
+                      <span />
+                      <span />
+                    </div>
+                  ),
+                )}
               </section>
             ))}
           </div>

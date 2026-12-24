@@ -9,7 +9,11 @@ export function ProfileViewToggle({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className="profile-view-toggle" role="group" aria-label="Profile view">
+      <div
+        className="profile-view-toggle"
+        role="group"
+        aria-label="Profile view"
+      >
         <button
           type="button"
           className={view === "grid" ? "is-active" : ""}

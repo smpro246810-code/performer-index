@@ -17,11 +17,16 @@ export function DetailImageSet({
   children: ReactNode;
 }) {
   const [heroSource, setHeroSource] = useState<string | null>(null);
-  const [failedSources, setFailedSources] = useState<Set<string>>(() => new Set());
+  const [failedSources, setFailedSources] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   const gallerySources = sources
     .filter((source) => source !== heroSource)
-    .sort((left, right) => Number(failedSources.has(left)) - Number(failedSources.has(right)));
+    .sort(
+      (left, right) =>
+        Number(failedSources.has(left)) - Number(failedSources.has(right)),
+    );
 
   return (
     <>
@@ -47,7 +52,9 @@ export function DetailImageSet({
               <span>Image unavailable</span>
             </div>
           )}
-          <span className="profile-card__category detail-hero__category">{badge}</span>
+          <span className="profile-card__category detail-hero__category">
+            {badge}
+          </span>
         </div>
         {children}
       </div>

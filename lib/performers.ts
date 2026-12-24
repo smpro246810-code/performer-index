@@ -58,7 +58,9 @@ type ListPerformersInput = {
 
 const pageSizeLimit = 100;
 
-function isJsonRecord(value: Json): value is { [key: string]: Json | undefined } {
+function isJsonRecord(
+  value: Json,
+): value is { [key: string]: Json | undefined } {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -108,7 +110,9 @@ function normalizeFilter(value: string | undefined): string {
 }
 
 function normalizeValues(values: string[] | undefined): string[] {
-  return [...new Set((values ?? []).map((value) => value.trim()).filter(Boolean))];
+  return [
+    ...new Set((values ?? []).map((value) => value.trim()).filter(Boolean)),
+  ];
 }
 
 async function getAuthenticatedClient() {
@@ -135,9 +139,10 @@ export async function listPerformers(input: ListPerformersInput = {}) {
   const bootySize = normalizeValues(input.bootySize);
   const bootyShape = normalizeValues(input.bootyShape);
   const ageGroup = normalizeValues(input.ageGroup);
-  const sort = input.sort === "age" || input.sort === "name-desc"
-    ? input.sort
-    : "name-asc";
+  const sort =
+    input.sort === "age" || input.sort === "name-desc"
+      ? input.sort
+      : "name-asc";
 
   const fetchPage = (page: number) => {
     let request = query
@@ -146,9 +151,7 @@ export async function listPerformers(input: ListPerformersInput = {}) {
           { search_term: query },
           { count: "exact" },
         )
-      : supabase
-          .from("performer_directory")
-          .select("*", { count: "exact" });
+      : supabase.from("performer_directory").select("*", { count: "exact" });
 
     if (input.category && input.category !== "all") {
       request = request.eq("category", input.category);
@@ -175,7 +178,13 @@ export async function listPerformers(input: ListPerformersInput = {}) {
       .range((page - 1) * pageSize, page * pageSize - 1);
   };
 
-  const [pageResponse, countResponse, pornstarsCount, ofModelsCount, celebsCount] = await Promise.all([
+  const [
+    pageResponse,
+    countResponse,
+    pornstarsCount,
+    ofModelsCount,
+    celebsCount,
+  ] = await Promise.all([
     fetchPage(requestedPage),
     supabase
       .from("performer_directory")
@@ -197,13 +206,19 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     throw new Error(`Could not load performers: ${pageResponse.error.message}`);
   }
   if (countResponse.error) {
-    throw new Error(`Could not count performers: ${countResponse.error.message}`);
+    throw new Error(
+      `Could not count performers: ${countResponse.error.message}`,
+    );
   }
   if (pornstarsCount.error) {
-    throw new Error(`Could not count Pornstars: ${pornstarsCount.error.message}`);
+    throw new Error(
+      `Could not count Pornstars: ${pornstarsCount.error.message}`,
+    );
   }
   if (ofModelsCount.error) {
-    throw new Error(`Could not count OF Models: ${ofModelsCount.error.message}`);
+    throw new Error(
+      `Could not count OF Models: ${ofModelsCount.error.message}`,
+    );
   }
   if (celebsCount.error) {
     throw new Error(`Could not count Celebs: ${celebsCount.error.message}`);
@@ -238,7 +253,9 @@ export async function listPerformers(input: ListPerformersInput = {}) {
   };
 }
 
-export async function getPerformerById(id: string): Promise<Performer | undefined> {
+export async function getPerformerById(
+  id: string,
+): Promise<Performer | undefined> {
   const supabase = await getAuthenticatedClient();
   const { data, error } = await supabase
     .from("performer_directory")
@@ -271,8 +288,6 @@ export async function getPerformerBySlug(
     throw new Error(`Could not load performer profile: ${error.message}`);
   }
 
-  const match = data?.find(
-    (row) => performerSlug(row.name) === normalizedSlug,
-  );
+  const match = data?.find((row) => performerSlug(row.name) === normalizedSlug);
   return match ? toPerformer(match) : undefined;
 }

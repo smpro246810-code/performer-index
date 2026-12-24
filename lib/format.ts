@@ -4,7 +4,9 @@ export function titleCaseValue(value: string): string {
 
   return normalized
     .toLocaleLowerCase()
-    .replace(/(^|[\s/(-])(\p{L})/gu, (_, separator: string, letter: string) =>
-      `${separator}${letter.toLocaleUpperCase()}`,
+    .replace(
+      /(^|[\s/(-])(\p{L})/gu,
+      (_, separator: string, letter: string) =>
+        `${separator}${letter.toLocaleUpperCase()}`,
     );
 }

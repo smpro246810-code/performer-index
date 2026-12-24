@@ -18,11 +18,7 @@ type GridLoadingContextValue = {
 
 const GridLoadingContext = createContext<GridLoadingContextValue | null>(null);
 
-export function GridLoadingProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function GridLoadingProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const routeKey = `${pathname}?${searchParams.toString()}`;
@@ -44,7 +40,9 @@ export function GridLoadingProvider({
 export function useGridLoading() {
   const context = useContext(GridLoadingContext);
   if (!context) {
-    throw new Error("Grid loading components must be inside GridLoadingProvider.");
+    throw new Error(
+      "Grid loading components must be inside GridLoadingProvider.",
+    );
   }
   return context;
 }

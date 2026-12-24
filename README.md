@@ -4,7 +4,7 @@ A private, read-only directory built with Next.js and Supabase. The app reads pe
 
 ## Requirements
 
-- Node.js and npm
+- Node.js 22.18 or newer and npm
 - A Supabase project
 
 ## Supabase setup
@@ -54,18 +54,24 @@ Copy-Item .env.example .env.local
 ## Run and verify locally
 
 ```powershell
-npm.cmd install
+npm.cmd ci
 npm.cmd run dev
 ```
 
 Open <http://localhost:3000/login> and sign in with the account created in Supabase Auth.
 
-Before deployment, run:
+Formatting and validation commands:
 
 ```powershell
+npm.cmd run format
 npm.cmd run lint
+npm.cmd run format:check
+npm.cmd run typecheck
 npm.cmd run build
+npm.cmd run check
 ```
+
+`npm.cmd run check` runs lint, formatting validation, TypeScript route/type checks, and the production build in sequence.
 
 ## Deploy
 

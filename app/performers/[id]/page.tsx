@@ -17,7 +17,9 @@ async function LegacyPerformerContent({
       : performer.category === "celebrities"
         ? "celeb"
         : "pornstar";
-  redirect(`/${routeSegment}/${encodeURIComponent(performerSlug(performer.name))}`);
+  redirect(
+    `/${routeSegment}/${encodeURIComponent(performerSlug(performer.name))}`,
+  );
 }
 
 export default function LegacyPerformerProfile({
@@ -26,7 +28,13 @@ export default function LegacyPerformerProfile({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="detail-loading" role="status">Loading profile…</div>}>
+    <Suspense
+      fallback={
+        <div className="detail-loading" role="status">
+          Loading profile…
+        </div>
+      }
+    >
       <LegacyPerformerContent params={params} />
     </Suspense>
   );

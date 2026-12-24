@@ -19,9 +19,14 @@ export function getSupabaseConfig() {
 
   if (
     parsedUrl.protocol !== "https:" &&
-    !(parsedUrl.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsedUrl.hostname))
+    !(
+      parsedUrl.protocol === "http:" &&
+      ["localhost", "127.0.0.1"].includes(parsedUrl.hostname)
+    )
   ) {
-    throw new Error("Supabase URL must use HTTPS, except for localhost development.");
+    throw new Error(
+      "Supabase URL must use HTTPS, except for localhost development.",
+    );
   }
 
   return { url: parsedUrl.toString().replace(/\/$/, ""), key };

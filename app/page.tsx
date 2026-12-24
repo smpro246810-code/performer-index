@@ -433,7 +433,10 @@ async function DirectoryContent({
             category === "all" ? "All profiles" : categoryLabels[category];
           const count =
             category === "all"
-              ? Object.values(categoryCounts).reduce((sum, count) => sum + count, 0)
+              ? Object.values(categoryCounts).reduce(
+                  (sum, count) => sum + count,
+                  0,
+                )
               : (categoryCounts[category] ?? 0);
           const active =
             filters.category === category ||
@@ -774,7 +777,8 @@ async function DirectoryContent({
               </nav>
             ) : null}
           </>
-        ) : pageResult.total === 0 && !filters.q &&
+        ) : pageResult.total === 0 &&
+          !filters.q &&
           !filters.nationality.length &&
           !filters.ethnicity.length &&
           !filters.bodyType.length &&

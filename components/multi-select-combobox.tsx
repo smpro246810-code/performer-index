@@ -28,9 +28,7 @@ export function MultiSelectCombobox({
   const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const filteredOptions = options.filter((option) =>
-    titleCaseValue(option)
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
+    titleCaseValue(option).toLowerCase().includes(search.trim().toLowerCase()),
   );
   const allSelected =
     options.length > 0 && options.every((option) => selected.includes(option));
@@ -50,7 +48,8 @@ export function MultiSelectCombobox({
       const selectedChipWidths = chips
         .slice(0, selected.length)
         .map((chip) => chip.getBoundingClientRect().width);
-      const moreChipWidth = chips[selected.length]?.getBoundingClientRect().width ?? 0;
+      const moreChipWidth =
+        chips[selected.length]?.getBoundingClientRect().width ?? 0;
       const gap = 4;
       const totalWidth =
         selectedChipWidths.reduce((total, width) => total + width, 0) +
@@ -110,7 +109,8 @@ export function MultiSelectCombobox({
     }
 
     document.addEventListener("pointerdown", closeOnOutsideClick);
-    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+    return () =>
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
   }, [open]);
 
   function toggleOption(option: string) {
