@@ -313,7 +313,11 @@ function queryHref(
 }
 
 function ProfileCard({ performer }: { performer: Performer }) {
-  const imageSrc = getImageSource(performer.imageUrls[0]);
+  const imageSources = performer.imageUrls.flatMap((source) => {
+    const imageSrc = getImageSource(source);
+    return imageSrc ? [imageSrc] : [];
+  });
+  const imageSrc = imageSources[0];
 
   return (
     <article className="profile-card">
@@ -326,6 +330,7 @@ function ProfileCard({ performer }: { performer: Performer }) {
           {imageSrc ? (
             <ProfileImage
               src={imageSrc}
+              fallbackSources={imageSources.slice(1)}
               alt={`${performer.name} profile`}
               label={performer.name}
             />

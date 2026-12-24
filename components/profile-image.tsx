@@ -7,14 +7,21 @@ export function ProfileImage({
   src,
   alt,
   label,
+  fallbackSources = [],
   onImageLoad,
+  onImageError,
 }: {
   src: string;
   alt: string;
   label: string;
-  onImageLoad?: () => void;
+  fallbackSources?: string[];
+  onImageLoad?: (src: string) => void;
+  onImageError?: (src: string) => void;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const sources = [src, ...fallbackSources.filter((source) => source !== src)];
+  const currentSource = sources[sourceIndex];
+  const failed = sourceIndex >= sources.length;
 
   if (failed) {
     return (
@@ -30,15 +37,18 @@ export function ProfileImage({
   return (
     <Image
       className="profile-image"
-      src={src}
+      src={currentSource}
       alt={alt}
       fill
       unoptimized
       sizes="(max-width: 640px) 48vw, (max-width: 1024px) 30vw, 240px"
       loading="lazy"
       referrerPolicy="no-referrer"
-      onLoad={onImageLoad}
-      onError={() => setFailed(true)}
+      onLoad={() => onImageLoad?.(currentSource)}
+      onError={() => {
+        onImageError?.(currentSource);
+        setSourceIndex((index) => index + 1);
+      }}
     />
   );
 }

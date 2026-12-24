@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
-import { ProfileImage } from "@/components/profile-image";
-import { ProfileGallery } from "@/components/profile-gallery";
+import { DetailImageSet } from "@/components/detail-image-set";
 import { ProfileDetailSkeleton } from "@/components/profile-detail-skeleton";
 import { titleCaseValue } from "@/lib/format";
 import {
@@ -133,14 +133,14 @@ async function PerformerContent({
   expectedCategory?: Category;
 }) {
   const { slug } = await params;
+  await io();
   const performer = await getPerformerBySlug(slug);
   if (!performer) notFound();
   if (expectedCategory && performer.category !== expectedCategory) notFound();
 
-  const primaryImage = getImageSource(performer.imageUrls[0]);
-  const moreImages = performer.imageUrls.slice(1).flatMap((source, index) => {
+  const imageSources = performer.imageUrls.flatMap((source) => {
     const imageSrc = getImageSource(source);
-    return imageSrc ? [{ source, imageSrc, index }] : [];
+    return imageSrc ? [imageSrc] : [];
   });
   const detailColumnsTemplate =
     performer.category === "of-models"
@@ -179,26 +179,12 @@ async function PerformerContent({
           <span className="detail-id">ID {performer.id}</span>
         </div> */}
 
-      <div className="detail-hero">
-        <div className="detail-hero__image">
-          {primaryImage ? (
-            <ProfileImage
-              src={primaryImage}
-              alt={`${performer.name} profile`}
-              label={performer.name}
-            />
-          ) : (
-            <div className="image-placeholder">
-              <span className="image-placeholder__mark" aria-hidden="true">
-                {performer.name.slice(0, 1).toUpperCase()}
-              </span>
-              <span>Image unavailable</span>
-            </div>
-          )}
-          <span className="profile-card__category detail-hero__category">
-            {categoryBadgeLabels[performer.category]}
-          </span>
-        </div>
+      <DetailImageSet
+        key={performer.id}
+        name={performer.name}
+        sources={imageSources}
+        badge={categoryBadgeLabels[performer.category]}
+      >
         <div className="detail-hero__copy">
           <h1>{performer.name}</h1>
           <div className="detail-hero__sections">
@@ -220,17 +206,7 @@ async function PerformerContent({
             Profile details and related links from your spreadsheet.
           </p> */}
         </div>
-      </div>
-
-      {moreImages.length > 0 ? (
-        <ProfileGallery
-          images={moreImages.map(({ imageSrc, index }) => ({
-            src: imageSrc,
-            alt: `${performer.name} image ${index + 2}`,
-            label: performer.name,
-          }))}
-        />
-      ) : null}
+      </DetailImageSet>
 
       <section className="detail-fields" aria-labelledby="details-title">
         <div className="detail-section-heading">
