@@ -7,13 +7,13 @@ export type Category = "pornstars" | "of-models" | "celebrities";
 export const categoryLabels = {
   pornstars: "Pornstars",
   "of-models": "OF Models",
-  celebrities: "Celebrities",
+  celebrities: "Celebs",
 } as const;
 
 export const categoryBadgeLabels = {
   pornstars: "Pornstar",
   "of-models": "OF Model",
-  celebrities: categoryLabels.celebrities,
+  celebrities: "Celeb",
 } as const;
 
 export function performerSlug(name: string): string {
@@ -175,7 +175,7 @@ export async function listPerformers(input: ListPerformersInput = {}) {
       .range((page - 1) * pageSize, page * pageSize - 1);
   };
 
-  const [pageResponse, countResponse, pornstarsCount, ofModelsCount] = await Promise.all([
+  const [pageResponse, countResponse, pornstarsCount, ofModelsCount, celebsCount] = await Promise.all([
     fetchPage(requestedPage),
     supabase
       .from("performer_directory")
@@ -188,6 +188,10 @@ export async function listPerformers(input: ListPerformersInput = {}) {
       .from("performer_directory")
       .select("id", { count: "exact", head: true })
       .eq("category", "of-models"),
+    supabase
+      .from("performer_directory")
+      .select("id", { count: "exact", head: true })
+      .eq("category", "celebrities"),
   ]);
   if (pageResponse.error) {
     throw new Error(`Could not load performers: ${pageResponse.error.message}`);
@@ -200,6 +204,9 @@ export async function listPerformers(input: ListPerformersInput = {}) {
   }
   if (ofModelsCount.error) {
     throw new Error(`Could not count OF Models: ${ofModelsCount.error.message}`);
+  }
+  if (celebsCount.error) {
+    throw new Error(`Could not count Celebs: ${celebsCount.error.message}`);
   }
 
   const total = pageResponse.count ?? 0;
@@ -226,7 +233,7 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     categoryCounts: {
       pornstars: pornstarsCount.count ?? 0,
       "of-models": ofModelsCount.count ?? 0,
-      celebrities: 0,
+      celebrities: celebsCount.count ?? 0,
     } satisfies Record<Category, number>,
   };
 }

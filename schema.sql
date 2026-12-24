@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict qPbwlyrgLqd3z8oA64MOytmbyouijMcs7bP6YU7XxZYpsuXvV5BualKD9Eb09vZ
+\restrict Tg7kYE6a5TKduLgni1xPMSe3UHcTfsaEqGz64I11K2AVECV3Mp9IaBjcjiAQqIM
 
 -- Dumped from database version 17.12
 -- Dumped by pg_dump version 19.0
@@ -114,6 +114,33 @@ CREATE TABLE public."Pornstars" (
     "Perverzija" text
 );
 
+-- Celebs must be defined before the normalized view below references it.
+CREATE TABLE public."Celebs" (
+    "ID" bigint NOT NULL,
+    "Celebrity" text,
+    "Profile Pic (180 x 270)" text,
+    "Other Names" text,
+    "Nationality" text,
+    "Ethnicity" text,
+    "Body Type" text,
+    "Body Shape" text,
+    "Breast Type" text,
+    "Breast Implant Type" text,
+    "Breast Size" text,
+    "Breast Shape" text,
+    "Booty Type" text,
+    "Booty Size" text,
+    "Booty Shape" text,
+    "Age Group" text,
+    "Last Seen?" text,
+    "TeleSave?" text,
+    "SimpCity(Celeb)" text,
+    "Boobpedia" text,
+    "Image URL" text,
+    "Reviewer Notes" text,
+    "Others" text
+);
+
 
 --
 -- Name: performer_directory; Type: VIEW; Schema: public; Owner: -
@@ -146,6 +173,7 @@ CREATE VIEW public.performer_directory WITH (security_invoker='true') AS
             ELSE 999
         END AS age_sort
    FROM public."Pornstars" p
+  WHERE NULLIF(btrim(p."Pornstar"), ''::text) IS NOT NULL
 UNION ALL
  SELECT (m."ID")::text AS id,
     'of-models'::text AS category,
@@ -172,7 +200,36 @@ UNION ALL
             WHEN 'MILF (35+)'::text THEN 35
             ELSE 999
         END AS age_sort
-   FROM public."OF Models" m;
+   FROM public."OF Models" m
+  WHERE NULLIF(btrim(m."Model"), ''::text) IS NOT NULL
+UNION ALL
+ SELECT (c."ID")::text AS id,
+    'celebrities'::text AS category,
+    COALESCE(NULLIF(btrim(c."Celebrity"), ''::text), (c."ID")::text) AS name,
+    c."Other Names" AS other_names,
+    c."Nationality" AS nationality,
+    c."Ethnicity" AS ethnicity,
+    c."Body Type" AS body_type,
+    c."Age Group" AS age_group,
+    COALESCE(NULLIF(c."Image URL", ''::text), c."Profile Pic (180 x 270)") AS image_url,
+    (to_jsonb(c.*) || jsonb_build_object('ID', (c."ID")::text)) AS fields,
+    c."Body Shape" AS body_shape,
+    c."Breast Type" AS breast_type,
+    c."Breast Size" AS breast_size,
+    c."Breast Shape" AS breast_shape,
+    c."Booty Type" AS booty_type,
+    c."Booty Size" AS booty_size,
+    c."Booty Shape" AS booty_shape,
+    c."Breast Implant Type" AS breast_implant_type,
+        CASE upper(btrim(COALESCE(c."Age Group", ''::text)))
+            WHEN 'TEEN (18-19)'::text THEN 18
+            WHEN 'YOUNG_ADULT (20-25)'::text THEN 20
+            WHEN 'ADULT (26-34)'::text THEN 26
+            WHEN 'MILF (35+)'::text THEN 35
+            ELSE 999
+        END AS age_sort
+   FROM public."Celebs" c
+  WHERE NULLIF(btrim(c."Celebrity"), ''::text) IS NOT NULL;
 
 
 --
@@ -287,6 +344,14 @@ $$;
 
 
 --
+-- Name: Celebs Celebs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Celebs"
+    ADD CONSTRAINT "Celebs_pkey" PRIMARY KEY ("ID");
+
+
+--
 -- Name: OF Models OF Models_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -317,6 +382,20 @@ CREATE INDEX "OF Models_other_names_trgm_idx" ON public."OF Models" USING gin (l
 
 
 --
+-- Name: Celebs_name_trgm_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "Celebs_name_trgm_idx" ON public."Celebs" USING gin (lower(COALESCE(NULLIF(btrim("Celebrity"), ''::text), ("ID")::text)) extensions.gin_trgm_ops);
+
+
+--
+-- Name: Celebs_other_names_trgm_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "Celebs_other_names_trgm_idx" ON public."Celebs" USING gin (lower(COALESCE("Other Names", ''::text)) extensions.gin_trgm_ops);
+
+
+--
 -- Name: Pornstars_name_trgm_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -338,11 +417,24 @@ CREATE POLICY "Authenticated users can read OF Models" ON public."OF Models" FOR
 
 
 --
+-- Name: Celebs Authenticated users can read Celebs; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Authenticated users can read Celebs" ON public."Celebs" FOR SELECT TO authenticated USING (true);
+
+
+--
 -- Name: Pornstars Authenticated users can read Pornstars; Type: POLICY; Schema: public; Owner: -
 --
 
 CREATE POLICY "Authenticated users can read Pornstars" ON public."Pornstars" FOR SELECT TO authenticated USING (true);
 
+
+--
+-- Name: Celebs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public."Celebs" ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: OF Models; Type: ROW SECURITY; Schema: public; Owner: -
@@ -360,5 +452,5 @@ ALTER TABLE public."Pornstars" ENABLE ROW LEVEL SECURITY;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict qPbwlyrgLqd3z8oA64MOytmbyouijMcs7bP6YU7XxZYpsuXvV5BualKD9Eb09vZ
+\unrestrict Tg7kYE6a5TKduLgni1xPMSe3UHcTfsaEqGz64I11K2AVECV3Mp9IaBjcjiAQqIM
 

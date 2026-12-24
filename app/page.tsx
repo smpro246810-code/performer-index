@@ -27,7 +27,12 @@ import { getImageSource } from "@/lib/image-urls";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const pageSize = 24;
-const categories: Array<Category | "all"> = ["all", "pornstars", "of-models"];
+const categories: Array<Category | "all"> = [
+  "all",
+  "pornstars",
+  "of-models",
+  "celebrities",
+];
 const nationalityOptions = [
   "American",
   "Antiguan",
@@ -802,9 +807,7 @@ function DirectoryFallback() {
       <div className="directory-fallback__line" />
       <div className="directory-fallback__line directory-fallback__line--short" />
       <div className="directory-fallback__filters" aria-hidden="true">
-        <div className="directory-fallback__search">
-          <span className="directory-fallback__control" />
-        </div>
+        <div className="directory-fallback__search directory-fallback__control" />
         <div className="directory-fallback__sort">
           <span className="directory-fallback__legend" />
           <span className="directory-fallback__control" />

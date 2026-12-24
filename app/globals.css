@@ -1187,20 +1187,8 @@ select {
 }
 
 .directory-fallback__search {
-  background: var(--paper);
-  border: 1px solid #e5e6df;
-  border-radius: 4px;
-  display: flex;
   flex: 1 1 360px;
-  height: 39px;
   min-width: 160px;
-  padding: 0 11px;
-}
-
-.directory-fallback__search .directory-fallback__control {
-  align-self: center;
-  height: 10px;
-  width: 42%;
 }
 
 .directory-fallback__sort,

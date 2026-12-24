@@ -28,6 +28,7 @@ select
     else 999
   end as age_sort
 from public."Pornstars" as p
+where nullif(btrim(p."Pornstar"), '') is not null
 union all
 select
   m."ID"::text as id,
@@ -55,7 +56,37 @@ select
     when 'MILF (35+)' then 35
     else 999
   end as age_sort
-from public."OF Models" as m;
+from public."OF Models" as m
+where nullif(btrim(m."Model"), '') is not null
+union all
+select
+  c."ID"::text as id,
+  'celebrities'::text as category,
+  coalesce(nullif(btrim(c."Celebrity"), ''), c."ID"::text) as name,
+  c."Other Names" as other_names,
+  c."Nationality" as nationality,
+  c."Ethnicity" as ethnicity,
+  c."Body Type" as body_type,
+  c."Age Group" as age_group,
+  coalesce(nullif(c."Image URL", ''), c."Profile Pic (180 x 270)") as image_url,
+  to_jsonb(c) || jsonb_build_object('ID', c."ID"::text) as fields,
+  c."Body Shape" as body_shape,
+  c."Breast Type" as breast_type,
+  c."Breast Size" as breast_size,
+  c."Breast Shape" as breast_shape,
+  c."Booty Type" as booty_type,
+  c."Booty Size" as booty_size,
+  c."Booty Shape" as booty_shape,
+  c."Breast Implant Type" as breast_implant_type,
+  case upper(btrim(coalesce(c."Age Group", '')))
+    when 'TEEN (18-19)' then 18
+    when 'YOUNG_ADULT (20-25)' then 20
+    when 'ADULT (26-34)' then 26
+    when 'MILF (35+)' then 35
+    else 999
+  end as age_sort
+from public."Celebs" as c
+where nullif(btrim(c."Celebrity"), '') is not null;
 
 create extension if not exists pg_trgm with schema extensions;
 
@@ -79,6 +110,17 @@ create index if not exists "OF Models_name_trgm_idx"
 
 create index if not exists "OF Models_other_names_trgm_idx"
   on public."OF Models"
+  using gin (lower(coalesce("Other Names", '')) extensions.gin_trgm_ops);
+
+create index if not exists "Celebs_name_trgm_idx"
+  on public."Celebs"
+  using gin (
+    lower(coalesce(nullif(btrim("Celebrity"), ''), "ID"::text))
+    extensions.gin_trgm_ops
+  );
+
+create index if not exists "Celebs_other_names_trgm_idx"
+  on public."Celebs"
   using gin (lower(coalesce("Other Names", '')) extensions.gin_trgm_ops);
 
 create or replace function public.search_performers(search_term text)
@@ -118,8 +160,8 @@ as $function$
      );
 $function$;
 
-revoke all on table public."Pornstars", public."OF Models", public.performer_directory from anon;
-grant select on table public."Pornstars", public."OF Models", public.performer_directory to authenticated;
+revoke all on table public."Pornstars", public."OF Models", public."Celebs", public.performer_directory from anon;
+grant select on table public."Pornstars", public."OF Models", public."Celebs", public.performer_directory to authenticated;
 
 revoke all on function public.search_performers(text) from public, anon;
 grant execute on function public.search_performers(text) to authenticated;
@@ -136,6 +178,14 @@ drop policy if exists "Authenticated users can read OF Models"
   on public."OF Models";
 create policy "Authenticated users can read OF Models"
   on public."OF Models"
+  for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Authenticated users can read Celebs"
+  on public."Celebs";
+create policy "Authenticated users can read Celebs"
+  on public."Celebs"
   for select
   to authenticated
   using (true);

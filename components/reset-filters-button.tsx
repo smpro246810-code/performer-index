@@ -17,11 +17,23 @@ export function ResetFiltersButton({ className }: ResetFiltersButtonProps) {
       type="button"
       onClick={(event) => {
         const currentUrl = new URL(window.location.href);
+        const category = currentUrl.searchParams.get("category");
+        const resetUrl = new URL("/", currentUrl.origin);
+
+        if (category && category !== "all") {
+          resetUrl.searchParams.set("category", category);
+        }
+
         event.currentTarget.form?.reset();
-        if (currentUrl.pathname !== "/" || currentUrl.search) {
+        if (
+          currentUrl.pathname !== resetUrl.pathname ||
+          currentUrl.search !== resetUrl.search
+        ) {
           setPending(true);
         }
-        router.replace("/", { scroll: false });
+        router.replace(`${resetUrl.pathname}${resetUrl.search}`, {
+          scroll: false,
+        });
       }}
     >
       Reset
