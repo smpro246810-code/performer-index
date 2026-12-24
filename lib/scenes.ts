@@ -2,12 +2,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { Category } from "@/lib/performers";
 import type { Json } from "@/lib/supabase/database.types";
+import { getImageSource } from "@/lib/image-urls";
 
 export type Scene = {
   id: string;
   sceneNumber: string;
   title: string;
   thumbnailCandidates: string[];
+  videoStills: string[];
   originalUrl: string;
   data18Url: string;
   videoUrl: string;
@@ -114,6 +116,12 @@ function toScene(
     sceneNumber: field(row, "Scene Id") || id,
     title: field(row, "Title", "Video Label") || "Untitled scene",
     thumbnailCandidates: urls(field(row, "Thumbnail")),
+    videoStills: includeMetadata
+      ? field(row, "Video Stills")
+          .split(/\r?\n/)
+          .map((value) => getImageSource(value.trim()))
+          .filter((value): value is string => Boolean(value))
+      : [],
     originalUrl: field(row, "Original URL"),
     data18Url: field(row, "Data18/IAFD URL"),
     videoUrl: field(row, "Video Link", "Original URL"),

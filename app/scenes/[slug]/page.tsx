@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { SceneDetailBack } from "@/components/scene-detail-back";
 import { SceneDetailSkeleton } from "@/components/scene-detail-skeleton";
 import { SceneThumbnail } from "@/components/scene-thumbnail";
+import { SceneVideoStills } from "@/components/scene-video-stills";
 import {
   findPerformerDirectoryEntries,
   getPerformerBySlug,
@@ -252,6 +253,8 @@ async function SceneDetailContent({
             </button> */}
           </div>
         </div>
+
+        <SceneVideoStills images={scene.videoStills} title={scene.title} />
 
         <section
           className="scene-detail__metadata"
