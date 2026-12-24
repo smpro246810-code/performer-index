@@ -249,6 +249,18 @@ export async function getScenesForPerformer(
 
   const schemaResponse = await client.from(tableName).select("*").limit(1);
   if (schemaResponse.error) {
+    if (schemaResponse.error.code === "42P01" || schemaResponse.error.code === "PGRST205") {
+      return {
+        records: [] as Scene[],
+        total: 0,
+        page: 1,
+        pageSize,
+        totalPages: 0,
+        sort,
+        available: false,
+        filterOptions: defaultFilterOptions,
+      };
+    }
     throw new Error(`Could not inspect scene columns for ${tableName}: ${schemaResponse.error.message || JSON.stringify(schemaResponse.error)}`);
   }
   const availableColumns = new Set(Object.keys((schemaResponse.data?.[0] ?? {}) as Record<string, unknown>));
@@ -300,6 +312,7 @@ export async function getScenesForPerformer(
         pageSize,
         totalPages: 0,
         sort,
+        available: false,
         filterOptions: defaultFilterOptions,
       };
     }
@@ -326,6 +339,7 @@ export async function getScenesForPerformer(
     pageSize,
     totalPages,
     sort,
+    available: true,
     filterOptions,
   };
 }

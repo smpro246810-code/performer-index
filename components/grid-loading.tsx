@@ -48,8 +48,8 @@ export function useGridLoading() {
   return context;
 }
 
-function scrollToProfileGrid() {
-  document.getElementById("profile-grid")?.scrollIntoView({
+function scrollToSection(id: string) {
+  document.getElementById(id)?.scrollIntoView({
     block: "start",
     behavior: "auto",
   });
@@ -64,7 +64,7 @@ export function TrackFormPending({
   const { setPending } = useGridLoading();
 
   useLayoutEffect(() => {
-    if (pending && scrollToGridOnPending) scrollToProfileGrid();
+    if (pending && scrollToGridOnPending) scrollToSection("profile-grid");
     setPending(pending);
   }, [pending, scrollToGridOnPending, setPending]);
 
@@ -73,16 +73,19 @@ export function TrackFormPending({
 
 export function TrackLinkPending({
   scrollToGridOnPending = false,
+  scrollToId,
 }: {
   scrollToGridOnPending?: boolean;
+  scrollToId?: string;
 }) {
   const { pending } = useLinkStatus();
   const { setPending } = useGridLoading();
 
   useLayoutEffect(() => {
-    if (pending && scrollToGridOnPending) scrollToProfileGrid();
+    if (pending && scrollToGridOnPending) scrollToSection("profile-grid");
+    if (pending && scrollToId) scrollToSection(scrollToId);
     setPending(pending);
-  }, [pending, scrollToGridOnPending, setPending]);
+  }, [pending, scrollToGridOnPending, scrollToId, setPending]);
 
   return null;
 }

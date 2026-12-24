@@ -54,6 +54,10 @@ export function SceneFiltersBar({
     const current = new URL(window.location.href);
     const next = new URL(destination, current.origin);
     if (current.pathname === next.pathname && current.search === next.search) return;
+    document.getElementById("scenes")?.scrollIntoView({
+      block: "start",
+      behavior: "auto",
+    });
     setPending(true);
     router.push(destination, { scroll: false });
   }, [path, router, setPending]);
@@ -224,6 +228,10 @@ export function ScenePageJump({
     const current = new URL(window.location.href);
     const next = new URL(destination, current.origin);
     if (current.pathname === next.pathname && current.search === next.search) return;
+    document.getElementById("scenes")?.scrollIntoView({
+      block: "start",
+      behavior: "auto",
+    });
     setPending(true);
     router.push(destination, { scroll: false });
   }

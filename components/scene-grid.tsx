@@ -140,7 +140,7 @@ function ScenePagination({
             href={pageHref(path, filters, page - 1)}
             rel="prev"
           >
-            <TrackLinkPending />← Previous
+            <TrackLinkPending scrollToId="scenes" />← Previous
           </Link>
         ) : null}
         {visiblePages.map((item, index) => (
@@ -155,7 +155,7 @@ function ScenePagination({
               className={`pagination__button pagination__number${item === page ? " pagination__number--current" : ""}`}
               href={pageHref(path, filters, item)}
             >
-              <TrackLinkPending />
+              <TrackLinkPending scrollToId="scenes" />
               {item}
             </Link>
           </span>
@@ -166,7 +166,7 @@ function ScenePagination({
             href={pageHref(path, filters, page + 1)}
             rel="next"
           >
-            <TrackLinkPending />
+            <TrackLinkPending scrollToId="scenes" />
             Next →
           </Link>
         ) : null}
@@ -194,6 +194,7 @@ export function SceneGrid({
     pageSize: number;
     totalPages: number;
     sort: SceneSort;
+    available: boolean;
     filterOptions: SceneFilterOptions;
   };
   filters: SceneFilters;
@@ -232,12 +233,20 @@ export function SceneGrid({
           </div>
         ) : (
           <div className="empty-state empty-state--small">
-            <p className="eyebrow eyebrow--muted">NO MATCHES</p>
-            <h3>No scenes found.</h3>
-            <p>Try a different search or clear one of the filters.</p>
-            <Link className="text-link" href={`${path}#scenes`}>
-              Clear all filters <span aria-hidden="true">→</span>
-            </Link>
+            <p className="eyebrow eyebrow--muted">
+              {result.available ? "NO MATCHES" : "NO SCENES"}
+            </p>
+            <h3>{result.available ? "No scenes found." : "No scenes available."}</h3>
+            <p>
+              {result.available
+                ? "Try a different search or clear one of the filters."
+                : "This performer does not have any scenes available yet."}
+            </p>
+            {result.available ? (
+              <Link className="text-link" href={`${path}#scenes`}>
+                Clear all filters <span aria-hidden="true">→</span>
+              </Link>
+            ) : null}
           </div>
         )}
       </div>

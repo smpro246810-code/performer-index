@@ -246,27 +246,14 @@ CREATE FUNCTION public.search_performers(search_term text) RETURNS SETOF public.
   select directory.*
   from public.performer_directory as directory
   cross join query
-  where lower(directory.name) like '%' || query.term || '%'
-     or lower(coalesce(directory.other_names, '')) like '%' || query.term || '%'
-     or (
-       pg_catalog.char_length(query.term) >= 3
-       and (
-         lower(directory.name) operator(extensions.%) query.term
-         or extensions.word_similarity(query.term, lower(directory.name)) >= 0.42
-         or exists (
-           select 1
-           from pg_catalog.regexp_split_to_table(
-             coalesce(directory.other_names, ''),
-             E'[,;\\n]+'
-           ) as aliases(alias)
-           where lower(pg_catalog.btrim(aliases.alias))
-                   operator(extensions.%) query.term
-              or extensions.word_similarity(
-                   query.term,
-                   lower(pg_catalog.btrim(aliases.alias))
-                 ) >= 0.42
-         )
-       )
+  where left(lower(pg_catalog.btrim(directory.name)), pg_catalog.char_length(query.term)) = query.term
+     or exists (
+       select 1
+       from pg_catalog.regexp_split_to_table(
+         coalesce(directory.other_names, ''),
+         E'[,;\\n]+'
+       ) as aliases(alias)
+       where left(lower(pg_catalog.btrim(aliases.alias)), pg_catalog.char_length(query.term)) = query.term
      );
 $$;
 
