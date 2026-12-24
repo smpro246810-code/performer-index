@@ -276,13 +276,6 @@ function normalizeValues(values: string[] | undefined): string[] {
   ].slice(0, 100);
 }
 
-function escapeInFilterValue(value: string): string {
-  // postgrest-js quotes values containing reserved characters in `in`, but
-  // leaves embedded quotes and backslashes untouched. Escape them first so
-  // values such as a site name containing punctuation remain valid filters.
-  return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
-}
-
 function normalizeSort(value: string | undefined): SceneSort {
   return value === "scene-id" ||
     value === "release-date" ||
@@ -366,26 +359,6 @@ export async function getScenesForPerformer(
     for (const partner of selected.femaleTagPartner) {
       filtered = filtered.ilike("Female Tag Partner", `%${partner}%`);
     }
-    if (selected.networkStudio.length) {
-      if (columns.network) {
-        filtered = filtered.in(
-          columns.network,
-          selected.networkStudio.map(escapeInFilterValue),
-        );
-      } else {
-        filtered = filtered.is("ID", null);
-      }
-    }
-    if (selected.siteWebserie.length) {
-      if (columns.site) {
-        filtered = filtered.in(
-          columns.site,
-          selected.siteWebserie.map(escapeInFilterValue),
-        );
-      } else {
-        filtered = filtered.is("ID", null);
-      }
-    }
     return filtered;
   };
 
@@ -416,16 +389,71 @@ export async function getScenesForPerformer(
       `Could not count scenes for ${tableName}: ${countResponse.error.message || JSON.stringify(countResponse.error)}`,
     );
   }
-  const total = countResponse.count ?? 0;
+  const hasNetworkSiteFilters =
+    selected.networkStudio.length > 0 || selected.siteWebserie.length > 0;
+  let filteredRows: Record<string, unknown>[] | null = null;
+  let total = countResponse.count ?? 0;
+
+  if (hasNetworkSiteFilters) {
+    const baseTotal = total;
+    const matchingBaseRows: Record<string, unknown>[] = [];
+    const batchSize = 500;
+
+    for (let start = 0; start < baseTotal; start += batchSize) {
+      const { data: batch, error } = await applyFilters(
+        client.from(tableName).select("*"),
+      )
+        .order(sortColumn, { ascending: sortAscending, nullsFirst: false })
+        .range(start, start + batchSize - 1);
+
+      if (error) {
+        throw new Error(
+          `Could not load scenes for ${tableName}: ${error.message || JSON.stringify(error)}`,
+        );
+      }
+      matchingBaseRows.push(...((batch ?? []) as Record<string, unknown>[]));
+      if ((batch?.length ?? 0) < batchSize) break;
+    }
+
+    const selectedNetwork = new Set(
+      selected.networkStudio.map((value) => value.toLocaleLowerCase()),
+    );
+    const selectedSite = new Set(
+      selected.siteWebserie.map((value) => value.toLocaleLowerCase()),
+    );
+    filteredRows = matchingBaseRows.filter((row) => {
+      const network = columns.network
+        ? field(row, columns.network).toLocaleLowerCase()
+        : "";
+      const site = columns.site
+        ? field(row, columns.site).toLocaleLowerCase()
+        : "";
+      return (
+        (!selectedNetwork.size || selectedNetwork.has(network)) &&
+        (!selectedSite.size || selectedSite.has(site))
+      );
+    });
+    total = filteredRows.length;
+  }
+
   const totalPages = Math.ceil(total / pageSize);
   const page = Math.min(requestedPage, Math.max(1, totalPages));
-  const { data, error } = await applyFilters(client.from(tableName).select("*"))
-    .order(sortColumn, { ascending: sortAscending, nullsFirst: false })
-    .range((page - 1) * pageSize, page * pageSize - 1);
+  let rows: Record<string, unknown>[];
+  if (filteredRows) {
+    rows = filteredRows.slice((page - 1) * pageSize, page * pageSize);
+  } else {
+    const { data, error } = await applyFilters(
+      client.from(tableName).select("*"),
+    )
+      .order(sortColumn, { ascending: sortAscending, nullsFirst: false })
+      .range((page - 1) * pageSize, page * pageSize - 1);
 
-  if (error)
-    throw new Error(`Could not load scenes for ${tableName}: ${error.message}`);
-  const rows = (data ?? []) as Record<string, unknown>[];
+    if (error)
+      throw new Error(
+        `Could not load scenes for ${tableName}: ${error.message || JSON.stringify(error)}`,
+      );
+    rows = (data ?? []) as Record<string, unknown>[];
+  }
   // A missing or stale RPC schema cache falls back to the same values from the scene table.
   const filterOptions = optionsResponse.error
     ? await readFilterOptionsFromTable(client, tableName, columns)
