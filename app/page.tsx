@@ -15,6 +15,7 @@ import {
   TrackLinkPending,
 } from "@/components/grid-loading";
 import { DebouncedSearchInput } from "@/components/debounced-search-input";
+import { MobileFilterPanel } from "@/components/mobile-filter-panel";
 import {
   categoryBadgeLabels,
   categoryLabels,
@@ -481,181 +482,187 @@ async function DirectoryContent({
           key={JSON.stringify({ ...filters, q: "" })}
           className="filter-form-shell"
         >
-          <Form id="profile-filter-form" className="filter-bar" action="/">
-            <TrackFormPending />
-            {filters.category ? (
-              <input type="hidden" name="category" value={filters.category} />
-            ) : null}
-            <input type="hidden" name="sort" value={filters.sort} />
-            <label className="search-field filter-search">
-              <span className="sr-only">
-                Search performer names and other names
-              </span>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="search-field__icon"
-              >
-                <circle cx="10.8" cy="10.8" r="6.8" />
-                <path d="m16 16 5 5" />
-              </svg>
-              <DebouncedSearchInput value={filters.q} />
-              {filters.q ||
-              filters.nationality.length > 0 ||
-              filters.ethnicity.length > 0 ||
-              filters.bodyType.length > 0 ||
-              filters.bodyShape.length > 0 ||
-              filters.breastType.length > 0 ||
-              filters.breastImplantType.length > 0 ||
-              filters.breastSize.length > 0 ||
-              filters.breastShape.length > 0 ||
-              filters.bootyType.length > 0 ||
-              filters.bootySize.length > 0 ||
-              filters.bootyShape.length > 0 ||
-              filters.ageGroup.length > 0 ? (
-                <Link
-                  className="search-clear"
-                  href={queryHref(
-                    {
-                      ...filters,
-                      q: "",
-                      nationality: [],
-                      ethnicity: [],
-                      bodyType: [],
-                      bodyShape: [],
-                      breastType: [],
-                      breastImplantType: [],
-                      breastSize: [],
-                      breastShape: [],
-                      bootyType: [],
-                      bootySize: [],
-                      bootyShape: [],
-                      ageGroup: [],
-                    },
-                    1,
-                  )}
-                >
-                  <TrackLinkPending />
-                </Link>
+          <MobileFilterPanel>
+            <Form id="profile-filter-form" className="filter-bar" action="/">
+              <TrackFormPending />
+              {filters.category ? (
+                <input type="hidden" name="category" value={filters.category} />
               ) : null}
-            </label>
+              <input type="hidden" name="sort" value={filters.sort} />
+              <label className="search-field filter-search">
+                <span className="sr-only">
+                  Search performer names and other names
+                </span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="search-field__icon"
+                >
+                  <circle cx="10.8" cy="10.8" r="6.8" />
+                  <path d="m16 16 5 5" />
+                </svg>
+                <DebouncedSearchInput value={filters.q} />
+                {filters.q ||
+                filters.nationality.length > 0 ||
+                filters.ethnicity.length > 0 ||
+                filters.bodyType.length > 0 ||
+                filters.bodyShape.length > 0 ||
+                filters.breastType.length > 0 ||
+                filters.breastImplantType.length > 0 ||
+                filters.breastSize.length > 0 ||
+                filters.breastShape.length > 0 ||
+                filters.bootyType.length > 0 ||
+                filters.bootySize.length > 0 ||
+                filters.bootyShape.length > 0 ||
+                filters.ageGroup.length > 0 ? (
+                  <Link
+                    className="search-clear"
+                    href={queryHref(
+                      {
+                        ...filters,
+                        q: "",
+                        nationality: [],
+                        ethnicity: [],
+                        bodyType: [],
+                        bodyShape: [],
+                        breastType: [],
+                        breastImplantType: [],
+                        breastSize: [],
+                        breastShape: [],
+                        bootyType: [],
+                        bootySize: [],
+                        bootyShape: [],
+                        ageGroup: [],
+                      },
+                      1,
+                    )}
+                  >
+                    <TrackLinkPending />
+                    <svg aria-hidden="true" viewBox="0 0 16 16">
+                      <path d="m4 4 8 8M12 4 4 12" />
+                    </svg>
+                    <span className="sr-only">Clear search and filters</span>
+                  </Link>
+                ) : null}
+              </label>
 
-            <fieldset className="filter-group filter-group--sort">
-              <legend>Sort by</legend>
-              <SortBySelect value={filters.sort} />
-            </fieldset>
+              <fieldset className="filter-group filter-group--sort">
+                <legend>Sort by</legend>
+                <SortBySelect value={filters.sort} />
+              </fieldset>
 
-            <fieldset className="filter-group filter-group--others">
-              <legend>Others</legend>
-              <div className="filter-group__fields">
-                <MultiSelectCombobox
-                  label="Nationality"
-                  name="nationality"
-                  options={nationalityOptions}
-                  placeholder="Nationality"
-                  defaultValue={filters.nationality}
-                />
-                <MultiSelectCombobox
-                  label="Ethnicity"
-                  name="ethnicity"
-                  options={ethnicityOptions}
-                  placeholder="Ethnicity"
-                  defaultValue={filters.ethnicity}
-                />
-                <MultiSelectCombobox
-                  label="Age"
-                  name="ageGroup"
-                  options={ageOptions}
-                  placeholder="Age"
-                  defaultValue={filters.ageGroup}
-                />
+              <fieldset className="filter-group filter-group--others">
+                <legend>Others</legend>
+                <div className="filter-group__fields">
+                  <MultiSelectCombobox
+                    label="Nationality"
+                    name="nationality"
+                    options={nationalityOptions}
+                    placeholder="Nationality"
+                    defaultValue={filters.nationality}
+                  />
+                  <MultiSelectCombobox
+                    label="Ethnicity"
+                    name="ethnicity"
+                    options={ethnicityOptions}
+                    placeholder="Ethnicity"
+                    defaultValue={filters.ethnicity}
+                  />
+                  <MultiSelectCombobox
+                    label="Age"
+                    name="ageGroup"
+                    options={ageOptions}
+                    placeholder="Age"
+                    defaultValue={filters.ageGroup}
+                  />
+                </div>
+              </fieldset>
+              <fieldset className="filter-group filter-group--body">
+                <legend>Body</legend>
+                <div className="filter-group__fields">
+                  <MultiSelectCombobox
+                    label="Body Type"
+                    name="bodyType"
+                    options={bodyTypeOptions}
+                    placeholder="Body Type"
+                    defaultValue={filters.bodyType}
+                  />
+                  <MultiSelectCombobox
+                    label="Body Shape"
+                    name="bodyShape"
+                    options={bodyShapeOptions}
+                    placeholder="Body Shape"
+                    defaultValue={filters.bodyShape}
+                  />
+                </div>
+              </fieldset>
+              <fieldset className="filter-group filter-group--boob">
+                <legend>Boob</legend>
+                <div className="filter-group__fields">
+                  <MultiSelectCombobox
+                    label="Breast Type"
+                    name="breastType"
+                    options={breastTypeOptions}
+                    placeholder="Breast Type"
+                    defaultValue={filters.breastType}
+                  />
+                  <MultiSelectCombobox
+                    label="Breast Implant Type"
+                    name="breastImplantType"
+                    options={breastImplantTypeOptions}
+                    placeholder="Breast Implant Type"
+                    defaultValue={filters.breastImplantType}
+                  />
+                  <MultiSelectCombobox
+                    label="Breast Size"
+                    name="breastSize"
+                    options={breastSizeOptions}
+                    placeholder="Breast Size"
+                    defaultValue={filters.breastSize}
+                  />
+                  <MultiSelectCombobox
+                    label="Breast Shape"
+                    name="breastShape"
+                    options={breastShapeOptions}
+                    placeholder="Breast Shape"
+                    defaultValue={filters.breastShape}
+                  />
+                </div>
+              </fieldset>
+              <fieldset className="filter-group filter-group--butt">
+                <legend>Butt</legend>
+                <div className="filter-group__fields">
+                  <MultiSelectCombobox
+                    label="Booty Type"
+                    name="bootyType"
+                    options={bootyTypeOptions}
+                    placeholder="Booty Type"
+                    defaultValue={filters.bootyType}
+                  />
+                  <MultiSelectCombobox
+                    label="Booty Size"
+                    name="bootySize"
+                    options={bootySizeOptions}
+                    placeholder="Booty Size"
+                    defaultValue={filters.bootySize}
+                  />
+                  <MultiSelectCombobox
+                    label="Booty Shape"
+                    name="bootyShape"
+                    options={bootyShapeOptions}
+                    placeholder="Booty Shape"
+                    defaultValue={filters.bootyShape}
+                  />
+                </div>
+              </fieldset>
+              <div className="filter-bar__actions">
+                <ResetFiltersButton className="filter-reset" />
+                <button className="filter-submit" type="submit">
+                  Apply
+                </button>
               </div>
-            </fieldset>
-            <fieldset className="filter-group filter-group--body">
-              <legend>Body</legend>
-              <div className="filter-group__fields">
-                <MultiSelectCombobox
-                  label="Body Type"
-                  name="bodyType"
-                  options={bodyTypeOptions}
-                  placeholder="Body Type"
-                  defaultValue={filters.bodyType}
-                />
-                <MultiSelectCombobox
-                  label="Body Shape"
-                  name="bodyShape"
-                  options={bodyShapeOptions}
-                  placeholder="Body Shape"
-                  defaultValue={filters.bodyShape}
-                />
-              </div>
-            </fieldset>
-            <fieldset className="filter-group filter-group--boob">
-              <legend>Boob</legend>
-              <div className="filter-group__fields">
-                <MultiSelectCombobox
-                  label="Breast Type"
-                  name="breastType"
-                  options={breastTypeOptions}
-                  placeholder="Breast Type"
-                  defaultValue={filters.breastType}
-                />
-                <MultiSelectCombobox
-                  label="Breast Implant Type"
-                  name="breastImplantType"
-                  options={breastImplantTypeOptions}
-                  placeholder="Breast Implant Type"
-                  defaultValue={filters.breastImplantType}
-                />
-                <MultiSelectCombobox
-                  label="Breast Size"
-                  name="breastSize"
-                  options={breastSizeOptions}
-                  placeholder="Breast Size"
-                  defaultValue={filters.breastSize}
-                />
-                <MultiSelectCombobox
-                  label="Breast Shape"
-                  name="breastShape"
-                  options={breastShapeOptions}
-                  placeholder="Breast Shape"
-                  defaultValue={filters.breastShape}
-                />
-              </div>
-            </fieldset>
-            <fieldset className="filter-group filter-group--butt">
-              <legend>Butt</legend>
-              <div className="filter-group__fields">
-                <MultiSelectCombobox
-                  label="Booty Type"
-                  name="bootyType"
-                  options={bootyTypeOptions}
-                  placeholder="Booty Type"
-                  defaultValue={filters.bootyType}
-                />
-                <MultiSelectCombobox
-                  label="Booty Size"
-                  name="bootySize"
-                  options={bootySizeOptions}
-                  placeholder="Booty Size"
-                  defaultValue={filters.bootySize}
-                />
-                <MultiSelectCombobox
-                  label="Booty Shape"
-                  name="bootyShape"
-                  options={bootyShapeOptions}
-                  placeholder="Booty Shape"
-                  defaultValue={filters.bootyShape}
-                />
-              </div>
-            </fieldset>
-            <div className="filter-bar__actions">
-              <ResetFiltersButton className="filter-reset" />
-              <button className="filter-submit" type="submit">
-                Apply
-              </button>
-            </div>
-          </Form>
+            </Form>
+          </MobileFilterPanel>
         </div>
 
         {pageResult.records.length ? (
