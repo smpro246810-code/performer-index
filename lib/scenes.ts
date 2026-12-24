@@ -99,6 +99,66 @@ function countItems(value: string): number | null {
   return items.length || null;
 }
 
+function releaseDateTimestamp(value: string): number | null {
+  if (!value.trim()) return null;
+  const timestamp = Date.parse(value);
+  return Number.isNaN(timestamp) ? null : timestamp;
+}
+
+function durationInSeconds(value: string): number | null {
+  const normalized = value.trim().toLocaleLowerCase();
+  if (!normalized) return null;
+
+  const clockParts = normalized.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+  if (clockParts) {
+    return clockParts[3]
+      ? Number(clockParts[1]) * 3600 + Number(clockParts[2]) * 60 + Number(clockParts[3])
+      : Number(clockParts[1]) * 60 + Number(clockParts[2]);
+  }
+
+  const hours = normalized.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/);
+  const minutes = normalized.match(/(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes)\b/);
+  const seconds = normalized.match(/(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)\b/);
+  if (!hours && !minutes && !seconds) return null;
+
+  return (
+    Number(hours?.[1] ?? 0) * 3600 +
+    Number(minutes?.[1] ?? 0) * 60 +
+    Number(seconds?.[1] ?? 0)
+  );
+}
+
+function compareNullableNumbers(
+  first: number | null,
+  second: number | null,
+  ascending: boolean,
+): number {
+  if (first === null) return second === null ? 0 : 1;
+  if (second === null) return -1;
+  return (first - second) * (ascending ? 1 : -1);
+}
+
+function compareSceneRows(
+  first: Record<string, unknown>,
+  second: Record<string, unknown>,
+  sort: "release-date" | "duration",
+  ascending: boolean,
+): number {
+  if (sort === "release-date") {
+    return compareNullableNumbers(
+      releaseDateTimestamp(field(first, "Release Date", "Date Released", "Date")),
+      releaseDateTimestamp(field(second, "Release Date", "Date Released", "Date")),
+      ascending,
+    );
+  }
+
+  return compareNullableNumbers(
+    durationInSeconds(field(first, "Duration", "Runtime", "Length")),
+    durationInSeconds(field(second, "Duration", "Runtime", "Length")),
+    ascending,
+  );
+}
+
 function urls(value: string): string[] {
   return [...value.matchAll(/https?:\/\/[^\s"'<>|,]+/gi)]
     .map(([url]) => url.replace(/[).;]+$/, ""))
@@ -402,6 +462,7 @@ export async function getScenesForPerformer(
   }
   const hasNetworkSiteFilters =
     selected.networkStudio.length > 0 || selected.siteWebserie.length > 0;
+  const needsValueSort = sort === "release-date" || sort === "duration";
   let filteredRows: Record<string, unknown>[] | null = null;
   let networkDependentSites: string[] | null = null;
   let total = countResponse.count ?? 0;
@@ -459,6 +520,32 @@ export async function getScenesForPerformer(
         })
       : networkMatchedRows;
     total = filteredRows.length;
+  }
+
+  if (needsValueSort && !filteredRows) {
+    filteredRows = [];
+    const batchSize = 500;
+    for (let start = 0; start < total; start += batchSize) {
+      const { data: batch, error } = await applyFilters(
+        client.from(tableName).select("*"),
+      )
+        .order(sortColumn, { ascending: sortAscending, nullsFirst: false })
+        .range(start, start + batchSize - 1);
+
+      if (error) {
+        throw new Error(
+          `Could not load scenes for ${tableName}: ${error.message || JSON.stringify(error)}`,
+        );
+      }
+      filteredRows.push(...((batch ?? []) as Record<string, unknown>[]));
+      if ((batch?.length ?? 0) < batchSize) break;
+    }
+  }
+
+  if (needsValueSort && filteredRows) {
+    filteredRows.sort((first, second) =>
+      compareSceneRows(first, second, sort, sortAscending),
+    );
   }
 
   const totalPages = Math.ceil(total / pageSize);

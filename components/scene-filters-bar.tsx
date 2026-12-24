@@ -226,13 +226,9 @@ export function SceneFiltersBar({
             >
               <svg viewBox="0 0 40 36" fill="none" aria-hidden="true">
                 {direction === "asc" ? (
-                  <>
-                    <path d="M2 6h17M2 11h13M2 16h9M2 21h5M27 5v19m-4-4 4 4 4-4" />
-                  </>
+                  <path d="M2 6h5M2 11h9M2 16h13M2 21h17M27 24V5m-4 4 4-4 4 4" />
                 ) : (
-                  <>
-                    <path d="M2 6h5M2 11h9M2 16h13M2 21h17M27 24V5m-4 4 4-4 4 4" />
-                  </>
+                  <path d="M2 6h17M2 11h13M2 16h9M2 21h5M27 5v19m-4-4 4 4 4-4" />
                 )}
               </svg>
             </button>

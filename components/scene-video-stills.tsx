@@ -1,7 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type KeyboardEvent } from "react";
+import {
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type WheelEvent,
+} from "react";
 
 export function SceneVideoStills({
   images,
@@ -13,6 +18,7 @@ export function SceneVideoStills({
   const [activeIndex, setActiveIndex] = useState(0);
   const [failedImages, setFailedImages] = useState<Set<number>>(() => new Set());
   const thumbnailRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const lastHorizontalWheelAt = useRef(0);
 
   if (images.length === 0) return null;
 
@@ -34,6 +40,22 @@ export function SceneVideoStills({
       event.preventDefault();
       selectImage(activeIndex + 1);
     }
+  }
+
+  function handleMainWheel(event: WheelEvent<HTMLDivElement>) {
+    const horizontalDelta = event.deltaX;
+    if (
+      Math.abs(horizontalDelta) < 18 ||
+      Math.abs(horizontalDelta) < Math.abs(event.deltaY)
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    const now = Date.now();
+    if (now - lastHorizontalWheelAt.current < 240) return;
+    lastHorizontalWheelAt.current = now;
+    selectImage(activeIndex + (horizontalDelta > 0 ? 1 : -1));
   }
 
   const currentImageFailed = failedImages.has(activeIndex);
@@ -85,7 +107,7 @@ export function SceneVideoStills({
           </div>
         </div>
 
-        <div className="scene-stills__main">
+        <div className="scene-stills__main" onWheel={handleMainWheel}>
           {currentImageFailed ? (
             <div className="scene-stills__unavailable">Still unavailable</div>
           ) : (
