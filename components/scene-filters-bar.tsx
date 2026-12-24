@@ -209,6 +209,15 @@ export function SceneFiltersBar({
             className="filter-reset"
             type="button"
             onClick={() => {
+              const form = formRef.current;
+              form?.reset();
+              setQuery("");
+              setDirection("asc");
+              const sortControl = form?.elements.namedItem("sort");
+              if (sortControl instanceof HTMLSelectElement) {
+                sortControl.value = "id";
+              }
+
               const current = new URL(window.location.href);
               if (current.pathname === path && !current.search) return;
               setPending(true);

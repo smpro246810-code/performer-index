@@ -61,9 +61,6 @@ export function MobileFilterPanel({ children }: { children: ReactNode }) {
         className="mobile-filter-panel__content"
         id="mobile-profile-filter-panel"
         inert={!expanded}
-        onResetCapture={() => {
-          if (isMobile) setOpen(false);
-        }}
         onSubmitCapture={() => {
           if (isMobile) setOpen(false);
         }}
