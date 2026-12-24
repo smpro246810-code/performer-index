@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useGridLoading } from "@/components/grid-loading";
 
 type SortBySelectProps = {
   value: string;
@@ -8,6 +9,7 @@ type SortBySelectProps = {
 
 export function SortBySelect({ value }: SortBySelectProps) {
   const router = useRouter();
+  const { setPending } = useGridLoading();
 
   return (
     <select
@@ -19,6 +21,7 @@ export function SortBySelect({ value }: SortBySelectProps) {
         url.searchParams.set("sort", event.currentTarget.value);
         url.searchParams.delete("page");
         url.hash = "profile-grid";
+        setPending(true);
         router.push(`${url.pathname}${url.search}${url.hash}`, {
           scroll: false,
         });

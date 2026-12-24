@@ -27,7 +27,35 @@ select
     when 'MILF (35+)' then 35
     else 999
   end as age_sort
-from public."Pornstars" as p;
+from public."Pornstars" as p
+union all
+select
+  m."ID"::text as id,
+  'of-models'::text as category,
+  coalesce(nullif(btrim(m."Model"), ''), m."ID"::text) as name,
+  m."Other Names" as other_names,
+  m."Nationality" as nationality,
+  m."Ethnicity" as ethnicity,
+  m."Body Type" as body_type,
+  m."Age Group" as age_group,
+  coalesce(nullif(m."Image URL", ''), m."Profile Pic (180 x 240)") as image_url,
+  to_jsonb(m) || jsonb_build_object('ID', m."ID"::text) as fields,
+  m."Body Shape" as body_shape,
+  m."Breast Type" as breast_type,
+  m."Breast Size" as breast_size,
+  m."Breast Shape" as breast_shape,
+  m."Booty Type" as booty_type,
+  m."Booty Size" as booty_size,
+  m."Booty Shape" as booty_shape,
+  m."Breast Implant Type" as breast_implant_type,
+  case upper(btrim(coalesce(m."Age Group", '')))
+    when 'TEEN (18-19)' then 18
+    when 'YOUNG_ADULT (20-25)' then 20
+    when 'ADULT (26-34)' then 26
+    when 'MILF (35+)' then 35
+    else 999
+  end as age_sort
+from public."OF Models" as m;
 
 create extension if not exists pg_trgm with schema extensions;
 
@@ -40,6 +68,17 @@ create index if not exists "Pornstars_name_trgm_idx"
 
 create index if not exists "Pornstars_other_names_trgm_idx"
   on public."Pornstars"
+  using gin (lower(coalesce("Other Names", '')) extensions.gin_trgm_ops);
+
+create index if not exists "OF Models_name_trgm_idx"
+  on public."OF Models"
+  using gin (
+    lower(coalesce(nullif(btrim("Model"), ''), "ID"::text))
+    extensions.gin_trgm_ops
+  );
+
+create index if not exists "OF Models_other_names_trgm_idx"
+  on public."OF Models"
   using gin (lower(coalesce("Other Names", '')) extensions.gin_trgm_ops);
 
 create or replace function public.search_performers(search_term text)
@@ -79,8 +118,8 @@ as $function$
      );
 $function$;
 
-revoke all on table public."Pornstars", public.performer_directory from anon;
-grant select on table public."Pornstars", public.performer_directory to authenticated;
+revoke all on table public."Pornstars", public."OF Models", public.performer_directory from anon;
+grant select on table public."Pornstars", public."OF Models", public.performer_directory to authenticated;
 
 revoke all on function public.search_performers(text) from public, anon;
 grant execute on function public.search_performers(text) to authenticated;
@@ -89,6 +128,14 @@ drop policy if exists "Authenticated users can read Pornstars"
   on public."Pornstars";
 create policy "Authenticated users can read Pornstars"
   on public."Pornstars"
+  for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Authenticated users can read OF Models"
+  on public."OF Models";
+create policy "Authenticated users can read OF Models"
+  on public."OF Models"
   for select
   to authenticated
   using (true);

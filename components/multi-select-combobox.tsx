@@ -41,10 +41,12 @@ export function MultiSelectCombobox({
     const trigger = triggerRef.current;
     const measure = measureRef.current;
     if (!trigger || !measure) return;
+    const triggerElement = trigger;
+    const measureElement = measure;
 
     function updateVisibleSelections() {
-      const availableWidth = trigger.clientWidth;
-      const chips = Array.from(measure.children) as HTMLElement[];
+      const availableWidth = triggerElement.clientWidth;
+      const chips = Array.from(measureElement.children) as HTMLElement[];
       const selectedChipWidths = chips
         .slice(0, selected.length)
         .map((chip) => chip.getBoundingClientRect().width);
@@ -73,8 +75,8 @@ export function MultiSelectCombobox({
 
     updateVisibleSelections();
     const observer = new ResizeObserver(updateVisibleSelections);
-    observer.observe(trigger);
-    observer.observe(measure);
+    observer.observe(triggerElement);
+    observer.observe(measureElement);
     return () => observer.disconnect();
   }, [selected]);
 

@@ -1,6 +1,6 @@
 # Performer Index
 
-A private, read-only directory backed by Supabase. The supplied `schema.sql` defines `public."Pornstars"`; the app currently reads that table through the normalized `public.performer_directory` view.
+A private, read-only directory backed by Supabase. The supplied `schema.sql` defines the `public."Pornstars"` and `public."OF Models"` tables; the app reads both through the normalized `public.performer_directory` view.
 
 ## Supabase setup
 
@@ -12,7 +12,7 @@ The browser never queries Supabase directly. Server-side queries use the signed-
 
 Cards and profile galleries use the `Image URL` value from Supabase directly. Images load lazily from their HTTPS source and skip the Next.js optimizer so hosts from the data do not need a build-time allowlist.
 
-The provided schema contains only the Pornstars table, so the UI currently shows **All profiles** and **Pornstars**. Add the other category tables/views and corresponding authenticated RLS policies before exposing more categories.
+The UI shows **All profiles**, **Pornstars**, and **OF Models**. OF Models use `Model` for the display name, fall back to `Profile Pic (180 x 240)` when `Image URL` is empty, and expose their OF-specific link fields on the profile page.
 
 ## Run locally
 

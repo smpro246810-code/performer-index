@@ -10,6 +10,12 @@ export const categoryLabels = {
   celebrities: "Celebrities",
 } as const;
 
+export const categoryBadgeLabels = {
+  pornstars: "Pornstar",
+  "of-models": "OF Model",
+  celebrities: categoryLabels.celebrities,
+} as const;
+
 export function performerSlug(name: string): string {
   return name
     .normalize("NFKC")
@@ -169,17 +175,31 @@ export async function listPerformers(input: ListPerformersInput = {}) {
       .range((page - 1) * pageSize, page * pageSize - 1);
   };
 
-  const [pageResponse, countResponse] = await Promise.all([
+  const [pageResponse, countResponse, pornstarsCount, ofModelsCount] = await Promise.all([
     fetchPage(requestedPage),
     supabase
       .from("performer_directory")
       .select("id", { count: "exact", head: true }),
+    supabase
+      .from("performer_directory")
+      .select("id", { count: "exact", head: true })
+      .eq("category", "pornstars"),
+    supabase
+      .from("performer_directory")
+      .select("id", { count: "exact", head: true })
+      .eq("category", "of-models"),
   ]);
   if (pageResponse.error) {
     throw new Error(`Could not load performers: ${pageResponse.error.message}`);
   }
   if (countResponse.error) {
     throw new Error(`Could not count performers: ${countResponse.error.message}`);
+  }
+  if (pornstarsCount.error) {
+    throw new Error(`Could not count Pornstars: ${pornstarsCount.error.message}`);
+  }
+  if (ofModelsCount.error) {
+    throw new Error(`Could not count OF Models: ${ofModelsCount.error.message}`);
   }
 
   const total = pageResponse.count ?? 0;
@@ -204,8 +224,8 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     pageSize,
     totalPages,
     categoryCounts: {
-      pornstars: countResponse.count ?? 0,
-      "of-models": 0,
+      pornstars: pornstarsCount.count ?? 0,
+      "of-models": ofModelsCount.count ?? 0,
       celebrities: 0,
     } satisfies Record<Category, number>,
   };

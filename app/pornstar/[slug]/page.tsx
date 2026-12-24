@@ -4,8 +4,13 @@ import { notFound } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { ProfileImage } from "@/components/profile-image";
 import { ProfileGallery } from "@/components/profile-gallery";
+import { ProfileDetailSkeleton } from "@/components/profile-detail-skeleton";
 import { titleCaseValue } from "@/lib/format";
-import { getPerformerBySlug } from "@/lib/performers";
+import {
+  categoryBadgeLabels,
+  categoryLabels,
+  getPerformerBySlug,
+} from "@/lib/performers";
 import { getImageSource, isHttpUrl } from "@/lib/image-urls";
 
 const heroFieldGroups = [
@@ -79,6 +84,16 @@ const profileInformationColumns = [
   ],
 ] as const;
 
+const ofModelProfileInformationColumns = [
+  [
+    ["SimpCity(OF)", "SimpCity(Insta)"],
+    ["Boobpedia", "TW Pornstars"],
+    ["Leakshaven", "Bunkr"],
+    ["Image URL"],
+  ],
+  [["Others"]],
+] as const;
+
 function FieldValue({ value }: { value: string }) {
   const entries = value
     .split(/\r?\n/)
@@ -123,7 +138,11 @@ async function PerformerContent({
     const imageSrc = getImageSource(source);
     return imageSrc ? [{ source, imageSrc, index }] : [];
   });
-  const detailColumns = profileInformationColumns.map((column) =>
+  const detailColumnsTemplate =
+    performer.category === "of-models"
+      ? ofModelProfileInformationColumns
+      : profileInformationColumns;
+  const detailColumns = detailColumnsTemplate.map((column) =>
     column.map((group) =>
       group.map((label) => ({
         label,
@@ -172,6 +191,9 @@ async function PerformerContent({
               <span>Image unavailable</span>
             </div>
           )}
+          <span className="profile-card__category detail-hero__category">
+            {categoryBadgeLabels[performer.category]}
+          </span>
         </div>
         <div className="detail-hero__copy">
           <h1>{performer.name}</h1>
@@ -246,11 +268,7 @@ async function PerformerContent({
 }
 
 function ProfileFallback() {
-  return (
-    <div className="detail-loading" role="status">
-      Loading profile…
-    </div>
-  );
+  return <ProfileDetailSkeleton />;
 }
 
 export default function PerformerProfile({
