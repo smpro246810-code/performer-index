@@ -358,7 +358,9 @@ function ProfileCard({
           <div className="profile-card__heading">
             <h2>{performer.name}</h2>
             <span className="profile-card__arrow" aria-hidden="true">
-              ↗
+              <svg viewBox="0 0 16 16">
+                <path d="M4 12 12 4M6.5 4H12v5.5" />
+              </svg>
             </span>
           </div>
           {/* <p className="profile-card__meta">
