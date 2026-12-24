@@ -1,44 +1,292 @@
-import Image from "next/image";
+import { Suspense } from "react";
 import Link from "next/link";
+import { signOut } from "@/app/actions/auth";
+import { MultiSelectCombobox } from "@/components/multi-select-combobox";
 import { ProfileImage } from "@/components/profile-image";
+import { titleCaseValue } from "@/lib/format";
 import {
   categoryLabels,
-  getFilterOptions,
-  getPerformers,
-  queryPerformers,
+  listPerformers,
+  performerSlug,
   type Category,
-  type PerformerSort,
+  type Performer,
 } from "@/lib/performers";
-import { getAllowedImageSource } from "@/lib/image-hosts";
+import { getImageSource } from "@/lib/image-urls";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const pageSize = 24;
-const categories: Array<Category | "all"> = [
-  "all",
-  "pornstars",
-  "of-models",
-  "celebrities",
+const categories: Array<Category | "all"> = ["all", "pornstars"];
+const nationalityOptions = [
+  "American",
+  "Antiguan",
+  "Bahamian",
+  "Barbadian",
+  "Belizean",
+  "British Virgin Islander",
+  "Canadian",
+  "Costa Rican",
+  "Cuban",
+  "Curaçaoan",
+  "Dominican",
+  "Dutch Antillean",
+  "Guatemalan",
+  "Haitian",
+  "Honduran",
+  "Jamaican",
+  "Mexican",
+  "Nicaraguan",
+  "Panamanian",
+  "Puerto Rican",
+  "Saint Lucian",
+  "Salvadoran",
+  "Trinidadian",
+  "Turks and Caicos Islander",
+  "U.S. Virgin Islander",
+  "Argentine",
+  "Bolivian",
+  "Brazilian",
+  "Chilean",
+  "Colombian",
+  "Ecuadorian",
+  "Guyanese",
+  "Paraguayan",
+  "Peruvian",
+  "Surinamese",
+  "Uruguayan",
+  "Venezuelan",
+  "Afghan",
+  "Armenian",
+  "Azerbaijani",
+  "Bahraini",
+  "Bruneian",
+  "Burmese",
+  "Cambodian",
+  "Chinese",
+  "Emirati",
+  "Filipino",
+  "Georgian",
+  "Hong Konger",
+  "Indian",
+  "Indonesian",
+  "Iranian",
+  "Iraqi",
+  "Israeli",
+  "Japanese",
+  "Jordanian",
+  "Kazakhstani",
+  "Kuwaiti",
+  "Kyrgyzstani",
+  "Laotian",
+  "Lebanese",
+  "Malaysian",
+  "Mongolian",
+  "Nepalese",
+  "North Korean",
+  "Pakistani",
+  "Saudi",
+  "Singaporean",
+  "South Korean",
+  "Sri Lankan",
+  "Syrian",
+  "Taiwanese",
+  "Tajikistani",
+  "Thai",
+  "Turkish",
+  "Turkmen",
+  "Uzbekistani",
+  "Vietnamese",
+  "Albanian",
+  "Austrian",
+  "Belarusian",
+  "Belgian",
+  "Bosnian",
+  "British",
+  "Bulgarian",
+  "Croatian",
+  "Cypriot",
+  "Czech",
+  "Danish",
+  "Dutch",
+  "Estonian",
+  "Finnish",
+  "French",
+  "German",
+  "Greek",
+  "Hungarian",
+  "Icelandic",
+  "Irish",
+  "Italian",
+  "Kosovar",
+  "Latvian",
+  "Liechtensteiner",
+  "Lithuanian",
+  "Luxembourgish",
+  "Macedonian",
+  "Maltese",
+  "Moldovan",
+  "Monacan",
+  "Montenegrin",
+  "North Macedonian",
+  "Norwegian",
+  "Polish",
+  "Portuguese",
+  "Romanian",
+  "Russian",
+  "Sammarinese",
+  "Serbian",
+  "Slovak",
+  "Slovenian",
+  "Spanish",
+  "Swedish",
+  "Swiss",
+  "Ukrainian",
+  "Welsh",
+  "Scottish",
+  "English",
+  "Algerian",
+  "Angolan",
+  "Cameroonian",
+  "Cape Verdean",
+  "Congolese",
+  "Egyptian",
+  "Equatorial Guinean",
+  "Ethiopian",
+  "Gabonese",
+  "Ghanaian",
+  "Guinean",
+  "Ivorian",
+  "Kenyan",
+  "Malagasy",
+  "Mauritian",
+  "Moroccan",
+  "Namibian",
+  "Nigerian",
+  "Rwandan",
+  "Senegalese",
+  "Sierra Leonean",
+  "Somali",
+  "South African",
+  "South Sudanese",
+  "Sudanese",
+  "Tanzanian",
+  "Togolese",
+  "Tunisian",
+  "Ugandan",
+  "Zambian",
+  "Zimbabwean",
+  "American Samoan",
+  "Australian",
+  "Fijian",
+  "French Polynesian",
+  "Guamanian",
+  "New Zealand",
+  "Papua New Guinean",
+  "Samoan",
+  "Tongan",
+];
+const ethnicityOptions = [
+  "Asian",
+  "Black",
+  "Caucasian (White)",
+  "Latina/Latino (Hispanic)",
+  "Middle Eastern / North African",
+  "Native American",
+  "Pacific Islander",
+  "South Asian",
+  "Mixed-race",
+  "Other",
+];
+const bodyTypeOptions = [
+  "SKINNY",
+  "TONED",
+  "FIT",
+  "ATHLETIC",
+  "BUILT",
+  "CHUBBY",
+  "PLUS-SIZE",
+  "PETITE",
+  "TALL",
+];
+const bodyShapeOptions = [
+  "RECTANGLE/BANANA",
+  "TRIANGLE/PEAR/SPOON",
+  "INVERTED TRIANGLE/APPLE",
+  "HOURGLASS",
+];
+const breastTypeOptions = ["NATURAL TITS", "FAKE TITS"];
+const breastImplantTypeOptions = [
+  "Silicone Implants",
+  "Saline Implants",
+  "String Implants",
+];
+const breastSizeOptions = [
+  "SMALL TITS",
+  "AVERAGE TITS",
+  "BIG TITS",
+  "HUGE TITS",
+  "MASSIVE TITS",
+];
+const breastShapeOptions = ["PERKY TITS", "SAGGY TITS"];
+const bootyTypeOptions = ["NATURAL BOOTY", "FAKE BOOTY"];
+const bootySizeOptions = [
+  "SMALL_BOOTY",
+  "AVERAGE_BOOTY",
+  "BIG_BOOTY",
+  "HUGE_BOOTY",
+  "MASSIVE_BOOTY",
+];
+const bootyShapeOptions = [
+  "A-Shaped (Heart Butt / Peach Butt)",
+  "V-Shaped (Inverted Butt)",
+  "H-Shaped (Square Butt)",
+  "O-Shaped (Round / Bubble Butt)",
+  "I-Shaped (Pancake / Flat Butt)",
+  "Shelf Butt (subtype of O-shaped)",
+];
+const ageOptions = [
+  "TEEN (18-19)",
+  "YOUNG_ADULT (20-25)",
+  "ADULT (26-34)",
+  "MILF (35+)",
 ];
 
 function firstValue(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
 
+function allValues(value: string | string[] | undefined): string[] {
+  const values = Array.isArray(value) ? value : value ? [value] : [];
+  return [...new Set(values.map((item) => item.trim()).filter(Boolean))];
+}
+
 function queryHref(
   filters: {
     q: string;
     category: string;
-    nationality: string;
-    ethnicity: string;
-    bodyType: string;
+    nationality: string[];
+    ethnicity: string[];
+    bodyType: string[];
+    bodyShape: string[];
+    breastType: string[];
+    breastImplantType: string[];
+    breastSize: string[];
+    breastShape: string[];
+    bootyType: string[];
+    bootySize: string[];
+    bootyShape: string[];
+    ageGroup: string[];
     sort: string;
   },
   page: number,
 ): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
-    if (value) params.set(key, value);
+    if (Array.isArray(value)) {
+      value.forEach((item) => params.append(key, item));
+    } else if (value) {
+      params.set(key, value);
+    }
   }
   if (page > 1) params.set("page", String(page));
   const query = params.toString();
@@ -49,18 +297,14 @@ function displayValue(value: string | undefined, fallback = "Not listed") {
   return value?.trim() || fallback;
 }
 
-function ProfileCard({
-  performer,
-}: {
-  performer: ReturnType<typeof getPerformers>[number];
-}) {
-  const imageSrc = getAllowedImageSource(performer.imageUrls[0]);
+function ProfileCard({ performer }: { performer: Performer }) {
+  const imageSrc = getImageSource(performer.imageUrls[0]);
 
   return (
     <article className="profile-card">
       <Link
         className="profile-card__link"
-        href={`/performers/${encodeURIComponent(performer.id)}`}
+        href={`/pornstar/${encodeURIComponent(performerSlug(performer.name))}`}
         aria-label={`View ${performer.name}'s profile`}
       >
         <div className="profile-card__image">
@@ -79,7 +323,9 @@ function ProfileCard({
             </div>
           )}
           <span className="profile-card__category">
-            {categoryLabels[performer.category]}
+            {performer.category === "pornstars"
+              ? "Pornstar"
+              : categoryLabels[performer.category]}
           </span>
         </div>
         <div className="profile-card__body">
@@ -90,14 +336,19 @@ function ProfileCard({
             </span>
           </div>
           <p className="profile-card__meta">
-            {displayValue(performer.fields.Nationality, "Nationality not listed")}
+            {displayValue(
+              performer.fields.Nationality,
+              "Nationality not listed",
+            )}
             {performer.fields["Age Group"]?.trim()
-              ? ` · ${performer.fields["Age Group"].trim()}`
+              ? ` · ${titleCaseValue(performer.fields["Age Group"].trim())}`
               : ""}
           </p>
           <div className="profile-card__tags">
             {performer.fields["Body Type"]?.trim() ? (
-              <span>{performer.fields["Body Type"].trim()}</span>
+              <span>
+                {titleCaseValue(performer.fields["Body Type"].trim())}
+              </span>
             ) : null}
             {performer.fields.Ethnicity?.trim() ? (
               <span>{performer.fields.Ethnicity.trim()}</span>
@@ -109,7 +360,7 @@ function ProfileCard({
   );
 }
 
-export default async function Home({
+async function DirectoryContent({
   searchParams,
 }: {
   searchParams: SearchParams;
@@ -118,88 +369,49 @@ export default async function Home({
   const filters = {
     q: firstValue(params.q).trim(),
     category: firstValue(params.category),
-    nationality: firstValue(params.nationality),
-    ethnicity: firstValue(params.ethnicity),
-    bodyType: firstValue(params.bodyType),
+    nationality: allValues(params.nationality),
+    ethnicity: allValues(params.ethnicity),
+    bodyType: allValues(params.bodyType),
+    bodyShape: allValues(params.bodyShape),
+    breastType: allValues(params.breastType),
+    breastImplantType: allValues(params.breastImplantType),
+    breastSize: allValues(params.breastSize),
+    breastShape: allValues(params.breastShape),
+    bootyType: allValues(params.bootyType),
+    bootySize: allValues(params.bootySize),
+    bootyShape: allValues(params.bootyShape),
+    ageGroup: allValues(params.ageGroup),
     sort: firstValue(params.sort) || "name-asc",
   };
-  const requestedPage = Math.max(1, Number.parseInt(firstValue(params.page), 10) || 1);
-  const allPerformers = getPerformers();
-  const filterOptions = getFilterOptions(allPerformers);
-  const categoryCounts = queryPerformers(allPerformers, { sort: "name-asc" })
-    .categoryCounts;
-  const result = queryPerformers(allPerformers, {
+  const requestedPage = Math.max(
+    1,
+    Number.parseInt(firstValue(params.page), 10) || 1,
+  );
+  const pageResult = await listPerformers({
     ...filters,
-    sort: filters.sort as PerformerSort,
+    category: filters.category || "all",
     page: requestedPage,
     pageSize,
   });
-  const currentPage = Math.min(requestedPage, Math.max(1, result.totalPages));
-  const pageResult =
-    currentPage === requestedPage
-      ? result
-      : queryPerformers(allPerformers, {
-          ...filters,
-          sort: filters.sort as PerformerSort,
-          page: currentPage,
-          pageSize,
-        });
+  const categoryCounts = pageResult.categoryCounts;
+  const activeCategory = categories.find(
+    (category): category is Category =>
+      category !== "all" && category === filters.category,
+  );
 
   return (
-    <main className="site-shell">
-      <header className="site-header">
-        <Link className="brand" href="/" aria-label="Performer Index home">
-          <span className="brand__mark" aria-hidden="true">
-            pi
-          </span>
-          <span className="brand__name">
-            performer<span>index</span>
-          </span>
-        </Link>
-        <div className="header-note">
-          <span className="status-dot" aria-hidden="true" />
-          Private collection
-        </div>
-      </header>
-
-      <section className="hero">
-        <div className="hero__copy">
-          <p className="eyebrow">YOUR PERSONAL DIRECTORY</p>
-          <h1>
-            Profiles worth
-            <br />
-            <em>remembering.</em>
-          </h1>
-          <p className="hero__description">
-            A considered collection of performer profiles, all in one place.
-            Find someone by name, category, or the details that matter to you.
-          </p>
-        </div>
-        <div className="hero__aside">
-          <div className="hero__stamp" aria-hidden="true">
-            <span>PI</span>
-            <span>EST. YOURS</span>
-          </div>
-          <div className="hero__total">
-            <strong>{allPerformers.length.toLocaleString()}</strong>
-            <span>profiles in your index</span>
-          </div>
-        </div>
-        <div className="hero__decoration" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-      </section>
-
+    <>
       <nav className="category-nav" aria-label="Performer categories">
         {categories.map((category) => {
-          const label = category === "all" ? "All profiles" : categoryLabels[category];
+          const label =
+            category === "all" ? "All profiles" : categoryLabels[category];
           const count =
             category === "all"
-              ? allPerformers.length
+              ? categoryCounts.pornstars
               : (categoryCounts[category] ?? 0);
-          const active = filters.category === category || (!filters.category && category === "all");
+          const active =
+            filters.category === category ||
+            (!filters.category && category === "all");
 
           return (
             <Link
@@ -220,9 +432,7 @@ export default async function Home({
           <div>
             <p className="eyebrow eyebrow--muted">THE COLLECTION</p>
             <h2 id="directory-title">
-              {filters.category && categoryLabels[filters.category as Category]
-                ? categoryLabels[filters.category as Category]
-                : "All profiles"}
+              {activeCategory ? categoryLabels[activeCategory] : "All profiles"}
             </h2>
           </div>
           <p className="result-count">
@@ -241,8 +451,8 @@ export default async function Home({
           {filters.category ? (
             <input type="hidden" name="category" value={filters.category} />
           ) : null}
-          <label className="search-field">
-            <span className="sr-only">Search names and details</span>
+          <label className="search-field filter-search">
+            <span className="sr-only">Search performer names and other names</span>
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -255,56 +465,160 @@ export default async function Home({
               type="search"
               name="q"
               defaultValue={filters.q}
-              placeholder="Search names, aliases, details..."
+              placeholder="Search names and aliases..."
             />
-            {filters.q ? (
-              <Link className="search-clear" href={queryHref({ ...filters, q: "" }, 1)}>
+            {filters.q ||
+            filters.nationality.length > 0 ||
+            filters.ethnicity.length > 0 ||
+            filters.bodyType.length > 0 ||
+            filters.bodyShape.length > 0 ||
+            filters.breastType.length > 0 ||
+            filters.breastImplantType.length > 0 ||
+            filters.breastSize.length > 0 ||
+            filters.breastShape.length > 0 ||
+            filters.bootyType.length > 0 ||
+            filters.bootySize.length > 0 ||
+            filters.bootyShape.length > 0 ||
+            filters.ageGroup.length > 0 ? (
+              <Link
+                className="search-clear"
+                href={queryHref(
+                  {
+                    ...filters,
+                    q: "",
+                    nationality: [],
+                    ethnicity: [],
+                    bodyType: [],
+                    bodyShape: [],
+                    breastType: [],
+                    breastImplantType: [],
+                    breastSize: [],
+                    breastShape: [],
+                    bootyType: [],
+                    bootySize: [],
+                    bootyShape: [],
+                    ageGroup: [],
+                  },
+                  1,
+                )}
+              >
                 Clear
               </Link>
             ) : null}
           </label>
 
-          <label className="select-field">
-            <span className="sr-only">Nationality</span>
-            <select name="nationality" defaultValue={filters.nationality}>
-              <option value="">All nationalities</option>
-              {filterOptions.nationalities.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="select-field">
-            <span className="sr-only">Ethnicity</span>
-            <select name="ethnicity" defaultValue={filters.ethnicity}>
-              <option value="">All ethnicities</option>
-              {filterOptions.ethnicities.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="select-field">
-            <span className="sr-only">Body type</span>
-            <select name="bodyType" defaultValue={filters.bodyType}>
-              <option value="">All body types</option>
-              {filterOptions.bodyTypes.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="select-field select-field--sort">
-            <span className="sr-only">Sort profiles</span>
-            <select name="sort" defaultValue={filters.sort}>
-              <option value="name-asc">Name A–Z</option>
-              <option value="name-desc">Name Z–A</option>
-              <option value="nationality">Nationality</option>
-            </select>
-          </label>
+          <fieldset className="filter-group filter-group--others">
+            <legend>Others</legend>
+            <div className="filter-group__fields">
+              <MultiSelectCombobox
+                label="Nationality"
+                name="nationality"
+                options={nationalityOptions}
+                placeholder="Nationality"
+                defaultValue={filters.nationality}
+              />
+              <MultiSelectCombobox
+                label="Ethnicity"
+                name="ethnicity"
+                options={ethnicityOptions}
+                placeholder="Ethnicity"
+                defaultValue={filters.ethnicity}
+              />
+              <MultiSelectCombobox
+                label="Age"
+                name="ageGroup"
+                options={ageOptions}
+                placeholder="Age"
+                defaultValue={filters.ageGroup}
+              />
+              <label className="select-field select-field--sort">
+                <span className="sr-only">Sort profiles</span>
+                <select name="sort" defaultValue={filters.sort}>
+                  <option value="name-asc">Name A–Z</option>
+                  <option value="name-desc">Name Z–A</option>
+                  <option value="nationality">Nationality</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset className="filter-group filter-group--body">
+            <legend>Body</legend>
+            <div className="filter-group__fields">
+              <MultiSelectCombobox
+                label="Body Type"
+                name="bodyType"
+                options={bodyTypeOptions}
+                placeholder="Body Type"
+                defaultValue={filters.bodyType}
+              />
+              <MultiSelectCombobox
+                label="Body Shape"
+                name="bodyShape"
+                options={bodyShapeOptions}
+                placeholder="Body Shape"
+                defaultValue={filters.bodyShape}
+              />
+            </div>
+          </fieldset>
+          <fieldset className="filter-group filter-group--boob">
+            <legend>Boob</legend>
+            <div className="filter-group__fields">
+              <MultiSelectCombobox
+                label="Breast Type"
+                name="breastType"
+                options={breastTypeOptions}
+                placeholder="Breast Type"
+                defaultValue={filters.breastType}
+              />
+              <MultiSelectCombobox
+                label="Breast Implant Type"
+                name="breastImplantType"
+                options={breastImplantTypeOptions}
+                placeholder="Breast Implant Type"
+                defaultValue={filters.breastImplantType}
+              />
+              <MultiSelectCombobox
+                label="Breast Size"
+                name="breastSize"
+                options={breastSizeOptions}
+                placeholder="Breast Size"
+                defaultValue={filters.breastSize}
+              />
+              <MultiSelectCombobox
+                label="Breast Shape"
+                name="breastShape"
+                options={breastShapeOptions}
+                placeholder="Breast Shape"
+                defaultValue={filters.breastShape}
+              />
+            </div>
+          </fieldset>
+          <fieldset className="filter-group filter-group--butt">
+            <legend>Butt</legend>
+            <div className="filter-group__fields">
+              <MultiSelectCombobox
+                label="Booty Type"
+                name="bootyType"
+                options={bootyTypeOptions}
+                placeholder="Booty Type"
+                defaultValue={filters.bootyType}
+              />
+              <MultiSelectCombobox
+                label="Booty Size"
+                name="bootySize"
+                options={bootySizeOptions}
+                placeholder="Booty Size"
+                defaultValue={filters.bootySize}
+              />
+              <MultiSelectCombobox
+                label="Booty Shape"
+                name="bootyShape"
+                options={bootyShapeOptions}
+                placeholder="Booty Shape"
+                defaultValue={filters.bootyShape}
+              />
+            </div>
+          </fieldset>
           <button className="filter-submit" type="submit">
             Apply
           </button>
@@ -314,7 +628,10 @@ export default async function Home({
           <>
             <div className="profile-grid">
               {pageResult.records.map((performer) => (
-                <ProfileCard key={`${performer.category}:${performer.id}`} performer={performer} />
+                <ProfileCard
+                  key={`${performer.category}:${performer.id}`}
+                  performer={performer}
+                />
               ))}
             </div>
             {pageResult.totalPages > 1 ? (
@@ -345,18 +662,17 @@ export default async function Home({
               </nav>
             ) : null}
           </>
-        ) : allPerformers.length === 0 ? (
+        ) : categoryCounts.pornstars === 0 ? (
           <div className="empty-state">
             <div className="empty-state__icon" aria-hidden="true">
               <span>PI</span>
             </div>
             <p className="eyebrow eyebrow--muted">READY WHEN YOU ARE</p>
-            <h3>Your collection starts here.</h3>
+            <h3>Your collection is empty.</h3>
             <p>
-              Export the three spreadsheet tabs as CSV and run the importer to
-              add your first profiles. Your sheet stays the source of truth.
+              No rows are visible in the Supabase performer table. Check the
+              table data and authenticated-user RLS policy.
             </p>
-            <code>npm run import:sheet -- --pornstars … --of-models … --celebrities …</code>
           </div>
         ) : (
           <div className="empty-state empty-state--small">
@@ -369,11 +685,87 @@ export default async function Home({
           </div>
         )}
       </section>
+    </>
+  );
+}
 
-      <footer className="site-footer">
+function DirectoryFallback() {
+  return (
+    <div className="directory-fallback" aria-label="Loading profile directory">
+      <div className="directory-fallback__line" />
+      <div className="directory-fallback__line directory-fallback__line--short" />
+      <div className="profile-grid">
+        {Array.from({ length: 8 }, (_, index) => (
+          <div className="profile-skeleton" key={index}>
+            <div className="profile-skeleton__image" />
+            <div className="profile-skeleton__line" />
+            <div className="profile-skeleton__line profile-skeleton__line--short" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function Home({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <main className="site-shell">
+      <header className="site-header">
+        <Link className="brand" href="/" aria-label="Performer Index home">
+          <span className="brand__mark" aria-hidden="true">
+            pi
+          </span>
+          <span className="brand__name">
+            performer<span>index</span>
+          </span>
+        </Link>
+        <div className="header-note">
+          <form action={signOut}>
+            <button className="sign-out-button" type="submit">
+              Sign out
+            </button>
+          </form>
+        </div>
+      </header>
+
+      {/* <section className="hero">
+        <div className="hero__copy">
+          <p className="eyebrow">YOUR PERSONAL DIRECTORY</p>
+          <h1>
+            Profiles worth
+            <br />
+            <em>remembering.</em>
+          </h1>
+          <p className="hero__description">
+            A considered collection of performer profiles, all in one place.
+            Find someone by name, category, or the details that matter to you.
+          </p>
+        </div>
+        <div className="hero__aside">
+          <div className="hero__stamp" aria-hidden="true">
+            <span>PI</span>
+            <span>EST. YOURS</span>
+          </div>
+          <div className="hero__total">
+            <strong>Supabase</strong>
+            <span>authenticated directory</span>
+          </div>
+        </div>
+        <div className="hero__decoration" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+      </section> */}
+
+      <Suspense fallback={<DirectoryFallback />}>
+        <DirectoryContent searchParams={searchParams} />
+      </Suspense>
+
+      {/* <footer className="site-footer">
         <span>Performer Index</span>
         <span>Made for your own collection.</span>
-      </footer>
+      </footer> */}
     </main>
   );
 }

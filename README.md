@@ -1,36 +1,23 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Performer Index
 
-## Getting Started
+A private, read-only directory backed by Supabase. The supplied `schema.sql` defines `public."Pornstars"`; the app currently reads that table through the normalized `public.performer_directory` view.
 
-First, run the development server:
+## Supabase setup
 
-```bash
+1. In the Supabase SQL Editor, run [`supabase/performer-access.sql`](./supabase/performer-access.sql). It creates a `security_invoker` view, enables trigram-based fuzzy name/alias search, grants authenticated read access, revokes anonymous access, and adds an RLS `SELECT` policy. If you already ran the setup, run the updated SQL again to add fuzzy search and the additional filter columns.
+2. In Supabase Auth, enable Email, disable public sign-ups, then open **Authentication → Users → Add user → Create new user**. Set the user's email and password there; those are the credentials they enter at `/login`. These are Supabase Auth credentials—not your Supabase dashboard login, database password, or publishable key. The app currently has no invite-link acceptance or password-reset flow, so create the user with a password in the dashboard.
+3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key from your Supabase project settings. Never use a service-role key in the app, and do not commit `.env.local`.
+
+The browser never queries Supabase directly. Server-side queries use the signed-in user's cookie and are protected by RLS. The performer list uses database-side fuzzy name/alias search, filters, sorting, and pagination; only the current page is rendered.
+
+Cards and profile galleries use the `Image URL` value from Supabase directly. Images load lazily from their HTTPS source and skip the Next.js optimizer so hosts from the data do not need a build-time allowlist.
+
+The provided schema contains only the Pornstars table, so the UI currently shows **All profiles** and **Pornstars**. Add the other category tables/views and corresponding authenticated RLS policies before exposing more categories.
+
+## Run locally
+
+```powershell
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open `http://localhost:3000/login` and sign in with the email/password created in Supabase Auth. Run `npm run lint` and `npm run build` to validate the app.
