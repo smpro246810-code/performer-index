@@ -697,7 +697,7 @@ async function DirectoryContent({
                       href={`${queryHref(filters, pageResult.page - 1)}#profile-grid`}
                       rel="prev"
                     >
-                      <TrackLinkPending />← Previous
+                      <TrackLinkPending scrollToGridOnPending />← Previous
                     </Link>
                   ) : null}
                   {[
@@ -736,7 +736,7 @@ async function DirectoryContent({
                             }`}
                             href={`${queryHref(filters, page)}#profile-grid`}
                           >
-                            <TrackLinkPending />
+                            <TrackLinkPending scrollToGridOnPending />
                             {page}
                           </Link>
                         </span>
@@ -748,13 +748,13 @@ async function DirectoryContent({
                       href={`${queryHref(filters, pageResult.page + 1)}#profile-grid`}
                       rel="next"
                     >
-                      <TrackLinkPending />
+                      <TrackLinkPending scrollToGridOnPending />
                       Next →
                     </Link>
                   ) : null}
                 </div>
                 <Form className="pagination__jump" action="/#profile-grid">
-                  <TrackFormPending />
+                  <TrackFormPending scrollToGridOnPending />
                   {Object.entries(filters).flatMap(([name, value]) =>
                     (Array.isArray(value) ? value : [value]).map(
                       (item, index) => (

@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
   type ReactNode,
 } from "react";
@@ -47,24 +48,41 @@ export function useGridLoading() {
   return context;
 }
 
-export function TrackFormPending() {
+function scrollToProfileGrid() {
+  document.getElementById("profile-grid")?.scrollIntoView({
+    block: "start",
+    behavior: "auto",
+  });
+}
+
+export function TrackFormPending({
+  scrollToGridOnPending = false,
+}: {
+  scrollToGridOnPending?: boolean;
+}) {
   const { pending } = useFormStatus();
   const { setPending } = useGridLoading();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (pending && scrollToGridOnPending) scrollToProfileGrid();
     setPending(pending);
-  }, [pending, setPending]);
+  }, [pending, scrollToGridOnPending, setPending]);
 
   return null;
 }
 
-export function TrackLinkPending() {
+export function TrackLinkPending({
+  scrollToGridOnPending = false,
+}: {
+  scrollToGridOnPending?: boolean;
+}) {
   const { pending } = useLinkStatus();
   const { setPending } = useGridLoading();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (pending && scrollToGridOnPending) scrollToProfileGrid();
     setPending(pending);
-  }, [pending, setPending]);
+  }, [pending, scrollToGridOnPending, setPending]);
 
   return null;
 }
