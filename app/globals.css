@@ -2455,17 +2455,43 @@ select {
   align-items: center;
   background: var(--background);
   color: var(--foreground);
-  display: flex;
+  display: grid;
   font-size: 12px;
-  justify-content: space-between;
+  grid-template-columns: 1fr auto 1fr;
   min-height: 40px;
   padding: 5px 12px;
+}
+
+.scene-stills__toolbar > span {
+  grid-column: 1;
+}
+
+.scene-stills__fit-toggle {
+  align-items: center;
+  color: var(--forest);
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  grid-column: 2;
+  justify-self: center;
+  white-space: nowrap;
+}
+
+.scene-stills__fit-toggle[hidden] {
+  display: none;
+}
+
+.scene-stills__fit-toggle input {
+  accent-color: var(--forest);
+  margin: 0;
 }
 
 .scene-stills__navigation {
   align-items: center;
   display: flex;
   gap: 5px;
+  grid-column: 3;
+  justify-self: end;
 }
 
 .scene-stills__navigation button {
@@ -2511,6 +2537,21 @@ select {
 
 .scene-stills__main-image {
   object-fit: contain;
+}
+
+.scene-stills__main.is-vertical-image:not(.is-fit-vertical)
+  .scene-stills__main-image {
+  height: auto !important;
+  inset: auto !important;
+  position: relative !important;
+  width: 100% !important;
+}
+
+.scene-stills__main.is-vertical-image:not(.is-fit-vertical) {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: #aab2ac #e9e8e2;
+  scrollbar-width: thin;
 }
 
 .scene-stills__unavailable,

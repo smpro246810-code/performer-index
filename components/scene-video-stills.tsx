@@ -17,6 +17,8 @@ export function SceneVideoStills({
   title: string;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isVerticalImage, setIsVerticalImage] = useState(false);
+  const [fitVerticalImage, setFitVerticalImage] = useState(false);
   const [failedImages, setFailedImages] = useState<Set<number>>(
     () => new Set(),
   );
@@ -28,6 +30,7 @@ export function SceneVideoStills({
 
   function selectImage(index: number) {
     const nextIndex = Math.min(Math.max(index, 0), images.length - 1);
+    setIsVerticalImage(false);
     setActiveIndex(nextIndex);
     thumbnailRefs.current[nextIndex]?.scrollIntoView({
       block: "nearest",
@@ -102,6 +105,14 @@ export function SceneVideoStills({
           <span aria-live="polite">
             Image {String(activeIndex + 1).padStart(2, "0")} of {images.length}
           </span>
+          <label className="scene-stills__fit-toggle" hidden={!isVerticalImage}>
+            <input
+              checked={fitVerticalImage}
+              onChange={(event) => setFitVerticalImage(event.target.checked)}
+              type="checkbox"
+            />
+            <span>Fit Vertical Image</span>
+          </label>
           <div className="scene-stills__navigation">
             <button
               aria-label="Previous video still"
@@ -129,7 +140,7 @@ export function SceneVideoStills({
         </div>
 
         <div
-          className="scene-stills__main"
+          className={`scene-stills__main${isVerticalImage ? " is-vertical-image" : ""}${fitVerticalImage && isVerticalImage ? " is-fit-vertical" : ""}`}
           onTouchCancel={() => {
             touchStart.current = null;
           }}
@@ -145,9 +156,16 @@ export function SceneVideoStills({
               alt={`${title} video still ${activeIndex + 1}`}
               className="scene-stills__main-image"
               fill
-              onError={() =>
-                setFailedImages((current) => new Set(current).add(activeIndex))
+              onLoad={(event) =>
+                setIsVerticalImage(
+                  event.currentTarget.naturalHeight >
+                    event.currentTarget.naturalWidth,
+                )
               }
+              onError={() => {
+                setIsVerticalImage(false);
+                setFailedImages((current) => new Set(current).add(activeIndex));
+              }}
               referrerPolicy="no-referrer"
               sizes="(max-width: 640px) 100vw, (max-width: 1100px) 90vw, 1050px"
               src={images[activeIndex]}
