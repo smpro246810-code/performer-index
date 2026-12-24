@@ -11,7 +11,13 @@ async function LegacyPerformerContent({
   const performer = await getPerformerById(id);
   if (!performer) notFound();
 
-  redirect(`/pornstar/${encodeURIComponent(performerSlug(performer.name))}`);
+  const routeSegment =
+    performer.category === "of-models"
+      ? "model"
+      : performer.category === "celebrities"
+        ? "celeb"
+        : "pornstar";
+  redirect(`/${routeSegment}/${encodeURIComponent(performerSlug(performer.name))}`);
 }
 
 export default function LegacyPerformerProfile({

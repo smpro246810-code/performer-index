@@ -319,7 +319,7 @@ function ProfileCard({ performer }: { performer: Performer }) {
     <article className="profile-card">
       <Link
         className="profile-card__link"
-        href={`/pornstar/${encodeURIComponent(performerSlug(performer.name))}`}
+        href={`/${performer.category === "of-models" ? "model" : performer.category === "celebrities" ? "celeb" : "pornstar"}/${encodeURIComponent(performerSlug(performer.name))}`}
         aria-label={`View ${performer.name}'s profile`}
       >
         <div className="profile-card__image">
