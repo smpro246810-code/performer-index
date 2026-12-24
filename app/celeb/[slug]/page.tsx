@@ -1,7 +1,7 @@
 import { PerformerProfilePage } from "@/components/performer-profile-page";
 
-export default function CelebProfile({ params }: PageProps<"/celeb/[slug]">) {
+export default function CelebProfile({ params, searchParams }: PageProps<"/celeb/[slug]">) {
   return (
-    <PerformerProfilePage params={params} expectedCategory="celebrities" />
+    <PerformerProfilePage params={params} searchParams={searchParams} expectedCategory="celebrities" />
   );
 }

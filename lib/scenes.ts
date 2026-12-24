@@ -1,0 +1,331 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+import type { Category } from "@/lib/performers";
+import type { Json } from "@/lib/supabase/database.types";
+
+export type Scene = {
+  id: string;
+  sceneNumber: string;
+  title: string;
+  thumbnailCandidates: string[];
+  originalUrl: string;
+  data18Url: string;
+  videoUrl: string;
+  duration: string;
+  releaseDate: string;
+  studio: string;
+  site: string;
+  mainPerformer: string;
+  malePerformers: string[];
+  femalePerformers: string[];
+  screenCapsCount: number | null;
+};
+
+export type SceneSort = "id" | "scene-id" | "release-date" | "duration" | "title";
+
+export type SceneFilterOptions = {
+  maleTagPartner: string[];
+  femaleTagPartner: string[];
+  networkStudio: string[];
+  siteWebserie: string[];
+};
+
+export type SceneFilters = {
+  q?: string;
+  maleTagPartner?: string[];
+  femaleTagPartner?: string[];
+  networkStudio?: string[];
+  siteWebserie?: string[];
+  sort?: string;
+  direction?: string;
+  page?: number;
+  pageSize?: number;
+};
+
+const defaultFilterOptions: SceneFilterOptions = {
+  maleTagPartner: [],
+  femaleTagPartner: [],
+  networkStudio: [],
+  siteWebserie: [],
+};
+
+function field(row: Record<string, unknown>, ...keys: string[]): string {
+  for (const key of keys) {
+    const value = row[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+    if (typeof value === "number") return String(value);
+  }
+  return "";
+}
+
+function names(value: string): string[] {
+  const unique = new Map<string, string>();
+  for (const group of value.split(/[,;\n|]+/)) {
+    for (const item of group.split(/[\[{]\s*\+?\d+\s*[\]}]/)) {
+      const name = item.trim();
+      if (name && !unique.has(name.toLocaleLowerCase())) {
+        unique.set(name.toLocaleLowerCase(), name);
+      }
+    }
+  }
+  return [...unique.values()];
+}
+
+function partnerOptions(values: string[]): string[] {
+  const unique = new Map<string, string>();
+  for (const value of values) {
+    for (const name of names(value)) {
+      if (!unique.has(name.toLocaleLowerCase())) {
+        unique.set(name.toLocaleLowerCase(), name);
+      }
+    }
+  }
+  return [...unique.values()].sort((first, second) => first.localeCompare(second));
+}
+
+function countItems(value: string): number | null {
+  if (!value) return null;
+  if (/^\d+$/.test(value.trim())) return Number(value.trim());
+  const items = value.split(/[\r\n,;|]+/).map((item) => item.trim()).filter(Boolean);
+  return items.length || null;
+}
+
+function urls(value: string): string[] {
+  return [...value.matchAll(/https?:\/\/[^\s"'<>|,]+/gi)]
+    .map(([url]) => url.replace(/[).;]+$/, ""))
+    .filter(Boolean);
+}
+
+function toScene(row: Record<string, unknown>, index: number): Scene {
+  const id = field(row, "ID");
+  return {
+    id: id || String(index),
+    sceneNumber: field(row, "Scene Id") || id,
+    title: field(row, "Title", "Video Label") || "Untitled scene",
+    thumbnailCandidates: urls(field(row, "Thumbnail")),
+    originalUrl: field(row, "Original URL"),
+    data18Url: field(row, "Data18/IAFD URL"),
+    videoUrl: field(row, "Video Link", "Original URL"),
+    duration: field(row, "Duration", "Runtime", "Length"),
+    releaseDate: field(row, "Release Date", "Date Released", "Date"),
+    studio: field(row, "Network/Studio", "Network", "Studio"),
+    site: field(row, "Site/Webserie", "Site", "Webserie"),
+    mainPerformer: field(row, "Pornstar", "Performer"),
+    malePerformers: names(field(row, "Male Tag Partner", "Male Partners")),
+    femalePerformers: names(field(row, "Female Tag Partner", "Female Partners")),
+    screenCapsCount: countItems(field(row, "ScreenCaps")),
+  };
+}
+
+function sceneTableName(performerName: string, category: Category): string {
+  const prefix = {
+    pornstars: "pornstar",
+    "of-models": "of_model",
+    celebrities: "celeb",
+  }[category];
+  return `${prefix}__${performerName}`;
+}
+
+function stringArray(record: { [key: string]: Json | undefined }, key: string): string[] {
+  const value = record[key];
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
+function readFilterOptions(value: Json | null): SceneFilterOptions {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return defaultFilterOptions;
+  }
+  return {
+    maleTagPartner: partnerOptions(stringArray(value, "maleTagPartner")),
+    femaleTagPartner: partnerOptions(stringArray(value, "femaleTagPartner")),
+    networkStudio: stringArray(value, "networkStudio"),
+    siteWebserie: stringArray(value, "siteWebserie"),
+  };
+}
+
+async function readFilterOptionsFromTable(
+  client: SupabaseClient,
+  tableName: string,
+  columns: { male: string | null; female: string | null; network: string | null; site: string | null },
+): Promise<SceneFilterOptions> {
+  const values: SceneFilterOptions = {
+    maleTagPartner: [],
+    femaleTagPartner: [],
+    networkStudio: [],
+    siteWebserie: [],
+  };
+  const sets = {
+    maleTagPartner: new Set<string>(),
+    femaleTagPartner: new Set<string>(),
+    networkStudio: new Set<string>(),
+    siteWebserie: new Set<string>(),
+  };
+  const selectedColumns = [columns.male, columns.female, columns.network, columns.site]
+    .filter((column): column is string => Boolean(column));
+  if (!selectedColumns.length) return values;
+  const pageSize = 500;
+
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await client
+      .from(tableName)
+      .select(selectedColumns.map((column) => `"${column}"`).join(","))
+      .not("ID", "is", null)
+      .order("ID", { ascending: true })
+      .range(start, start + pageSize - 1);
+
+    if (error) {
+      throw new Error(`Could not read scene filter values for ${tableName}: ${error.message}`);
+    }
+
+    const rows = (data ?? []) as Record<string, unknown>[];
+    for (const row of rows) {
+      const valuesByKey = {
+        maleTagPartner: columns.male ? row[columns.male] : undefined,
+        femaleTagPartner: columns.female ? row[columns.female] : undefined,
+        networkStudio: columns.network ? row[columns.network] : undefined,
+        siteWebserie: columns.site ? row[columns.site] : undefined,
+      };
+      for (const key of Object.keys(sets) as Array<keyof typeof sets>) {
+        const value = valuesByKey[key];
+        if (typeof value === "string" && value.trim()) sets[key].add(value.trim());
+      }
+    }
+
+    if (rows.length < pageSize) break;
+  }
+
+  values.maleTagPartner = partnerOptions([...sets.maleTagPartner]);
+  values.femaleTagPartner = partnerOptions([...sets.femaleTagPartner]);
+  values.networkStudio = [...sets.networkStudio].sort((first, second) => first.localeCompare(second));
+  values.siteWebserie = [...sets.siteWebserie].sort((first, second) => first.localeCompare(second));
+  return values;
+}
+
+function normalizeValues(values: string[] | undefined): string[] {
+  return [...new Set((values ?? []).map((value) => value.trim()).filter(Boolean))].slice(0, 100);
+}
+
+function escapeInFilterValue(value: string): string {
+  // postgrest-js quotes values containing reserved characters in `in`, but
+  // leaves embedded quotes and backslashes untouched. Escape them first so
+  // values such as a site name containing punctuation remain valid filters.
+  return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+}
+
+function normalizeSort(value: string | undefined): SceneSort {
+  return value === "scene-id" || value === "release-date" || value === "duration" || value === "title"
+    ? value
+    : "id";
+}
+
+export async function getScenesForPerformer(
+  performerName: string,
+  category: Category,
+  filters: SceneFilters = {},
+) {
+  const supabase = await createClient();
+  const client = supabase as unknown as SupabaseClient;
+  const tableName = sceneTableName(performerName, category);
+  const pageSize = Math.min(100, Math.max(1, Math.floor(filters.pageSize ?? 24)));
+  const requestedPage = Math.max(1, Math.floor(filters.page ?? 1));
+  const query = filters.q?.trim().slice(0, 120) ?? "";
+  const selected = {
+    maleTagPartner: normalizeValues(filters.maleTagPartner),
+    femaleTagPartner: normalizeValues(filters.femaleTagPartner),
+    networkStudio: normalizeValues(filters.networkStudio),
+    siteWebserie: normalizeValues(filters.siteWebserie),
+  };
+  const sort = normalizeSort(filters.sort);
+  const sortColumn = {
+    id: "ID",
+    "scene-id": "Scene Id",
+    "release-date": "Release Date",
+    duration: "Duration",
+    title: "Title",
+  }[sort];
+  const sortAscending = filters.direction !== "desc";
+
+  const schemaResponse = await client.from(tableName).select("*").limit(1);
+  if (schemaResponse.error) {
+    throw new Error(`Could not inspect scene columns for ${tableName}: ${schemaResponse.error.message || JSON.stringify(schemaResponse.error)}`);
+  }
+  const availableColumns = new Set(Object.keys((schemaResponse.data?.[0] ?? {}) as Record<string, unknown>));
+  const firstColumn = (...candidates: string[]) => candidates.find((candidate) => availableColumns.has(candidate)) ?? null;
+  const columns = {
+    male: firstColumn("Male Tag Partner", "Male Partners"),
+    female: firstColumn("Female Tag Partner", "Female Partners"),
+    network: firstColumn("Network/Studio", "Network", "Studio"),
+    site: firstColumn("Site/Webserie", "Site", "Webserie"),
+  };
+
+  const applyFilters = (request: any) => {
+    let filtered = request.not("ID", "is", null);
+    if (query) filtered = filtered.ilike("Title", `%${query}%`);
+    for (const partner of selected.maleTagPartner) {
+      filtered = filtered.ilike("Male Tag Partner", `%${partner}%`);
+    }
+    for (const partner of selected.femaleTagPartner) {
+      filtered = filtered.ilike("Female Tag Partner", `%${partner}%`);
+    }
+    if (selected.networkStudio.length) {
+      if (columns.network) {
+        filtered = filtered.in(columns.network, selected.networkStudio.map(escapeInFilterValue));
+      } else {
+        filtered = filtered.is("ID", null);
+      }
+    }
+    if (selected.siteWebserie.length) {
+      if (columns.site) {
+        filtered = filtered.in(columns.site, selected.siteWebserie.map(escapeInFilterValue));
+      } else {
+        filtered = filtered.is("ID", null);
+      }
+    }
+    return filtered;
+  };
+
+  const [countResponse, optionsResponse] = await Promise.all([
+    applyFilters(client.from(tableName).select("ID", { count: "exact", head: true })),
+    supabase.rpc("performer_scene_filter_options", { scene_table: tableName }),
+  ]);
+
+  if (countResponse.error) {
+    if (countResponse.error.code === "42P01" || countResponse.error.code === "PGRST205") {
+      return {
+        records: [] as Scene[],
+        total: 0,
+        page: 1,
+        pageSize,
+        totalPages: 0,
+        sort,
+        filterOptions: defaultFilterOptions,
+      };
+    }
+    throw new Error(`Could not count scenes for ${tableName}: ${countResponse.error.message || JSON.stringify(countResponse.error)}`);
+  }
+  const total = countResponse.count ?? 0;
+  const totalPages = Math.ceil(total / pageSize);
+  const page = Math.min(requestedPage, Math.max(1, totalPages));
+  const { data, error } = await applyFilters(client.from(tableName).select("*"))
+    .order(sortColumn, { ascending: sortAscending, nullsFirst: false })
+    .range((page - 1) * pageSize, page * pageSize - 1);
+
+  if (error) throw new Error(`Could not load scenes for ${tableName}: ${error.message}`);
+  const rows = (data ?? []) as Record<string, unknown>[];
+  // A missing or stale RPC schema cache falls back to the same values from the scene table.
+  const filterOptions = optionsResponse.error
+    ? await readFilterOptionsFromTable(client, tableName, columns)
+    : readFilterOptions(optionsResponse.data);
+
+  return {
+    records: rows.map((row, index) => toScene(row, (page - 1) * pageSize + index)),
+    total,
+    page,
+    pageSize,
+    totalPages,
+    sort,
+    filterOptions,
+  };
+}

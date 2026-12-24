@@ -1,0 +1,254 @@
+import Link from "next/link";
+import { SceneFiltersBar, ScenePageJump } from "@/components/scene-filters-bar";
+import {
+  SceneGridLoadingSkeleton,
+  TrackLinkPending,
+} from "@/components/grid-loading";
+import { SceneThumbnail } from "@/components/scene-thumbnail";
+import { isHttpUrl } from "@/lib/image-urls";
+import type {
+  Scene,
+  SceneFilterOptions,
+  SceneFilters,
+  SceneSort,
+} from "@/lib/scenes";
+
+function SceneCard({
+  scene,
+  performerName,
+}: {
+  scene: Scene;
+  performerName: string;
+}) {
+  const withPerformers = [
+    ...scene.femalePerformers,
+    ...scene.malePerformers,
+  ].join(", ");
+  const content = (
+    <>
+      <div className="scene-card__topline">
+        <span>{scene.sceneNumber ? `#${scene.sceneNumber}` : "Scene"}</span>
+        {scene.releaseDate ? <time>{scene.releaseDate}</time> : null}
+        {/* <span className="scene-card__indicators">
+          {isHttpUrl(scene.videoUrl) ? (
+            <span aria-label="Video available">▶</span>
+          ) : null}
+          {scene.screenCapsCount !== null ? (
+            <span aria-label={`${scene.screenCapsCount} screen captures`}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M5 3.5 6 2h4l1 1.5h2A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V5A1.5 1.5 0 0 1 3 3.5h2Z" />
+                <circle cx="8" cy="8.5" r="2.5" />
+              </svg>
+              {scene.screenCapsCount}
+            </span>
+          ) : null}
+        </span> */}
+      </div>
+      <div className="scene-card__thumbnail">
+        <SceneThumbnail
+          directSources={scene.thumbnailCandidates}
+          pageSources={[scene.originalUrl, scene.data18Url]}
+          title={scene.title}
+          performerName={performerName}
+        />
+        {scene.duration ? (
+          <span className="scene-card__duration">{scene.duration}</span>
+        ) : null}
+      </div>
+      <h3 className="scene-card__title">{scene.title}</h3>
+      <div className="scene-card__body">
+        {withPerformers ? (
+          <p className="scene-card__detail">
+            <strong>With:</strong> <span>{withPerformers}</span>
+          </p>
+        ) : null}
+        {scene.studio ? (
+          <p className="scene-card__detail">
+            <strong>Studio:</strong> <span>{scene.studio}</span>
+          </p>
+        ) : null}
+        {scene.site ? (
+          <p className="scene-card__detail">
+            <strong>Site:</strong> <span>{scene.site}</span>
+          </p>
+        ) : null}
+        {scene.mainPerformer && scene.mainPerformer !== performerName ? (
+          <p className="scene-card__detail">
+            <strong>Performer:</strong> <span>{scene.mainPerformer}</span>
+          </p>
+        ) : null}
+      </div>
+    </>
+  );
+
+  return isHttpUrl(scene.videoUrl) ? (
+    <a
+      className="scene-card"
+      href={scene.videoUrl}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {content}
+    </a>
+  ) : (
+    <article className="scene-card">{content}</article>
+  );
+}
+
+function pageHref(path: string, filters: SceneFilters, page: number): string {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.sort && filters.sort !== "id") params.set("sort", filters.sort);
+  if (filters.direction === "desc") params.set("direction", "desc");
+  for (const [key, values] of [
+    ["maleTagPartner", filters.maleTagPartner],
+    ["femaleTagPartner", filters.femaleTagPartner],
+    ["networkStudio", filters.networkStudio],
+    ["siteWebserie", filters.siteWebserie],
+  ] as const) {
+    for (const value of values ?? []) params.append(key, value);
+  }
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return `${path}${query ? `?${query}` : ""}#scenes`;
+}
+
+function ScenePagination({
+  path,
+  filters,
+  page,
+  totalPages,
+}: {
+  path: string;
+  filters: SceneFilters;
+  page: number;
+  totalPages: number;
+}) {
+  const visiblePages = [...new Set([1, page - 1, page, page + 1, totalPages])]
+    .filter((item) => item >= 1 && item <= totalPages)
+    .sort((first, second) => first - second);
+
+  return (
+    <nav className="pagination" aria-label="Scene pages">
+      <span className="pagination__status">
+        Page {page} of {totalPages}
+      </span>
+      <div className="pagination__actions">
+        {page > 1 ? (
+          <Link
+            className="pagination__button"
+            href={pageHref(path, filters, page - 1)}
+            rel="prev"
+          >
+            <TrackLinkPending />← Previous
+          </Link>
+        ) : null}
+        {visiblePages.map((item, index) => (
+          <span className="pagination__item" key={item}>
+            {index > 0 && item - visiblePages[index - 1] > 1 ? (
+              <span className="pagination__ellipsis" aria-hidden="true">
+                …
+              </span>
+            ) : null}
+            <Link
+              aria-current={item === page ? "page" : undefined}
+              className={`pagination__button pagination__number${item === page ? " pagination__number--current" : ""}`}
+              href={pageHref(path, filters, item)}
+            >
+              <TrackLinkPending />
+              {item}
+            </Link>
+          </span>
+        ))}
+        {page < totalPages ? (
+          <Link
+            className="pagination__button pagination__button--next"
+            href={pageHref(path, filters, page + 1)}
+            rel="next"
+          >
+            <TrackLinkPending />
+            Next →
+          </Link>
+        ) : null}
+      </div>
+      <ScenePageJump
+        path={path}
+        filters={filters}
+        page={page}
+        totalPages={totalPages}
+      />
+    </nav>
+  );
+}
+
+export function SceneGrid({
+  result,
+  filters,
+  performerName,
+  path,
+}: {
+  result: {
+    records: Scene[];
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+    sort: SceneSort;
+    filterOptions: SceneFilterOptions;
+  };
+  filters: SceneFilters;
+  performerName: string;
+  path: string;
+}) {
+  return (
+    <section
+      className="detail-scenes"
+      aria-labelledby="scenes-title"
+      id="scenes"
+    >
+      <div className="detail-section-heading">
+        <h2 id="scenes-title">Scenes</h2>
+        <span>
+          <strong>{result.total.toLocaleString()}</strong>{" "}
+          {result.total === 1 ? "scene" : "scenes"}
+        </span>
+      </div>
+      <SceneFiltersBar
+        path={path}
+        filters={{ ...filters, sort: result.sort }}
+        options={result.filterOptions}
+      />
+      <div className="scene-grid-container">
+        <SceneGridLoadingSkeleton count={Math.max(6, result.records.length)} />
+        {result.records.length ? (
+          <div className="scene-grid">
+            {result.records.map((scene) => (
+              <SceneCard
+                key={scene.id}
+                scene={scene}
+                performerName={performerName}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state empty-state--small">
+            <p className="eyebrow eyebrow--muted">NO MATCHES</p>
+            <h3>No scenes found.</h3>
+            <p>Try a different search or clear one of the filters.</p>
+            <Link className="text-link" href={`${path}#scenes`}>
+              Clear all filters <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        )}
+      </div>
+      {result.totalPages > 1 ? (
+        <ScenePagination
+          path={path}
+          filters={{ ...filters, sort: result.sort }}
+          page={result.page}
+          totalPages={result.totalPages}
+        />
+      ) : null}
+    </section>
+  );
+}

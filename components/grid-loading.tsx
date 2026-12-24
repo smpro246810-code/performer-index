@@ -110,3 +110,29 @@ export function GridLoadingSkeleton({ count = 8 }: { count?: number }) {
     </>
   );
 }
+
+export function SceneGridLoadingSkeleton({ count = 6 }: { count?: number }) {
+  const { pending } = useGridLoading();
+
+  return (
+    <>
+      <p className="sr-only" aria-live="polite" role="status">
+        {pending ? "Updating scenes" : ""}
+      </p>
+      <div
+        aria-hidden="true"
+        className={`scene-grid scene-grid--skeleton${pending ? " is-visible" : ""}`}
+      >
+        {Array.from({ length: count }, (_, index) => (
+          <div className="scene-skeleton" key={index}>
+            <div className="scene-skeleton__topline" />
+            <div className="scene-skeleton__image" />
+            <div className="scene-skeleton__title" />
+            <div className="scene-skeleton__line" />
+            <div className="scene-skeleton__line scene-skeleton__line--short" />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}

@@ -38,6 +38,10 @@ export type Database = {
       };
     };
     Functions: {
+      performer_scene_filter_options: {
+        Args: { scene_table: string };
+        Returns: Json;
+      };
       search_performers: {
         Args: { search_term: string };
         Returns: PerformerDirectoryRow[];

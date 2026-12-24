@@ -4,6 +4,8 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { DetailImageSet } from "@/components/detail-image-set";
+import { GridLoadingProvider } from "@/components/grid-loading";
+import { SceneGrid } from "@/components/scene-grid";
 import { ProfileDetailSkeleton } from "@/components/profile-detail-skeleton";
 import { titleCaseValue } from "@/lib/format";
 import {
@@ -11,6 +13,7 @@ import {
   getPerformerBySlug,
   type Category,
 } from "@/lib/performers";
+import { getScenesForPerformer } from "@/lib/scenes";
 import { getImageSource, isHttpUrl } from "@/lib/image-urls";
 
 const heroFieldGroups = [
@@ -126,16 +129,40 @@ function FieldValue({ value }: { value: string }) {
 
 async function PerformerContent({
   params,
+  searchParams,
   expectedCategory,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
   expectedCategory?: Category;
 }) {
   const { slug } = await params;
+  const search = await searchParams;
   await io();
   const performer = await getPerformerBySlug(slug);
   if (!performer) notFound();
   if (expectedCategory && performer.category !== expectedCategory) notFound();
+  const firstValue = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value[0] ?? "" : value ?? "";
+  const allValues = (value: string | string[] | undefined) =>
+    (Array.isArray(value) ? value : value ? [value] : []).filter(Boolean);
+  const sceneFilters = {
+    q: firstValue(search.q).trim(),
+    maleTagPartner: allValues(search.maleTagPartner),
+    femaleTagPartner: allValues(search.femaleTagPartner),
+    networkStudio: allValues(search.networkStudio),
+    siteWebserie: allValues(search.siteWebserie),
+    sort: firstValue(search.sort) || "id",
+    direction: firstValue(search.direction) || "asc",
+    page: Math.max(1, Number.parseInt(firstValue(search.page), 10) || 1),
+  };
+  const scenes = await getScenesForPerformer(performer.name, performer.category, sceneFilters);
+  const categoryPath = {
+    pornstars: "pornstar",
+    "of-models": "model",
+    celebrities: "celeb",
+  }[performer.category];
+  const profilePath = `/${categoryPath}/${slug}`;
 
   const imageSources = performer.imageUrls.flatMap((source) => {
     const imageSrc = getImageSource(source);
@@ -242,6 +269,12 @@ async function PerformerContent({
           </dl>
         </div>
       </section>
+      <SceneGrid
+        result={scenes}
+        filters={sceneFilters}
+        performerName={performer.name}
+        path={profilePath}
+      />
     </article>
   );
 }
@@ -252,9 +285,11 @@ function ProfileFallback() {
 
 export function PerformerProfilePage({
   params,
+  searchParams,
   expectedCategory,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
   expectedCategory?: Category;
 }) {
   return (
@@ -279,7 +314,13 @@ export function PerformerProfilePage({
       </header>
 
       <Suspense fallback={<ProfileFallback />}>
-        <PerformerContent params={params} expectedCategory={expectedCategory} />
+        <GridLoadingProvider>
+          <PerformerContent
+            params={params}
+            searchParams={searchParams}
+            expectedCategory={expectedCategory}
+          />
+        </GridLoadingProvider>
       </Suspense>
 
       {/* <footer className="site-footer">
