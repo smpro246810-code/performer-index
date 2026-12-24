@@ -1,12 +1,39 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+
+const mobileViewport = "(max-width: 700px)";
+
+function subscribeToViewport(onChange: () => void) {
+  const mediaQuery = window.matchMedia(mobileViewport);
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+}
+
+function isMobileViewport() {
+  return window.matchMedia(mobileViewport).matches;
+}
+
+function getServerViewport() {
+  return false;
+}
 
 export function MobileFilterPanel({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const isMobile = useSyncExternalStore(
+    subscribeToViewport,
+    isMobileViewport,
+    getServerViewport,
+  );
+  const expanded = !isMobile || open;
 
   useEffect(() => {
-    if (!open) return;
+    if (!isMobile || !open) return;
 
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") setOpen(false);
@@ -14,13 +41,13 @@ export function MobileFilterPanel({ children }: { children: ReactNode }) {
 
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [open]);
+  }, [isMobile, open]);
 
   return (
     <div className={`mobile-filter-panel${open ? " is-open" : ""}`}>
       <button
         aria-controls="mobile-profile-filter-panel"
-        aria-expanded={open}
+        aria-expanded={expanded}
         className="mobile-filter-panel__trigger"
         onClick={() => setOpen((current) => !current)}
         type="button"
@@ -33,9 +60,13 @@ export function MobileFilterPanel({ children }: { children: ReactNode }) {
       <div
         className="mobile-filter-panel__content"
         id="mobile-profile-filter-panel"
-        inert={!open}
-        onResetCapture={() => setOpen(false)}
-        onSubmitCapture={() => setOpen(false)}
+        inert={!expanded}
+        onResetCapture={() => {
+          if (isMobile) setOpen(false);
+        }}
+        onSubmitCapture={() => {
+          if (isMobile) setOpen(false);
+        }}
       >
         <div className="mobile-filter-panel__inner">{children}</div>
       </div>
