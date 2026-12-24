@@ -20,7 +20,9 @@ export function ProfileGallery({ images }: { images: GalleryImage[] }) {
         <div>
           <h2 id="gallery-title">More images</h2>
         </div>
-        <span aria-live="polite"><strong>{loadedImages.size}</strong> images</span>
+        <span aria-live="polite">
+          <strong>{loadedImages.size}</strong> images
+        </span>
       </div>
       <div className="detail-gallery__grid">
         {images.map((image, index) => (

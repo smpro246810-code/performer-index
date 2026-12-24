@@ -25,7 +25,9 @@ export function SceneThumbnail({
   });
   const [directIndex, setDirectIndex] = useState(0);
   const [pageIndex, setPageIndex] = useState(0);
-  const [resolvedPageImage, setResolvedPageImage] = useState<string | null>(null);
+  const [resolvedPageImage, setResolvedPageImage] = useState<string | null>(
+    null,
+  );
   const [isResolving, setIsResolving] = useState(false);
   const [exhausted, setExhausted] = useState(false);
   const resolving = useRef(false);
@@ -46,7 +48,9 @@ export function SceneThumbnail({
           );
           if (!response.ok) continue;
           const result = (await response.json()) as { imageUrl?: string };
-          const imageUrl = result.imageUrl ? getImageSource(result.imageUrl) : null;
+          const imageUrl = result.imageUrl
+            ? getImageSource(result.imageUrl)
+            : null;
           if (!imageUrl) continue;
           setResolvedPageImage(imageUrl);
           return;
@@ -99,7 +103,13 @@ export function SceneThumbnail({
       <span className="image-placeholder__mark" aria-hidden="true">
         {performerName.slice(0, 1).toUpperCase()}
       </span>
-      <span>{isResolving ? "Finding thumbnail" : exhausted ? "Image unavailable" : "No thumbnail"}</span>
+      <span>
+        {isResolving
+          ? "Finding thumbnail"
+          : exhausted
+            ? "Image unavailable"
+            : "No thumbnail"}
+      </span>
     </div>
   );
 }

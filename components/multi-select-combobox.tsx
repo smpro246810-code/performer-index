@@ -34,7 +34,9 @@ export function MultiSelectCombobox({
       ? option.replace(/\s*[\[{]\s*\+?\d+\s*[\]}]\s*$/, "").trim()
       : option;
   const filteredOptions = options.filter((option) =>
-    titleCaseValue(formatOption(option)).toLowerCase().includes(search.trim().toLowerCase()),
+    titleCaseValue(formatOption(option))
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
   );
   const allSelected =
     options.length > 0 && options.every((option) => selected.includes(option));

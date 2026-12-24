@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { useGridLoading } from "@/components/grid-loading";
 import { MobileFilterPanel } from "@/components/mobile-filter-panel";
@@ -30,43 +36,49 @@ export function SceneFiltersBar({
   const { setPending } = useGridLoading();
   const formKey = JSON.stringify(filters);
   const formRef = useRef<HTMLFormElement>(null);
-  const [query, setQuery] = useState(filters.q);
+  const [query, setQuery] = useState(filters.q ?? "");
   const [direction, setDirection] = useState(filters.direction ?? "asc");
 
   useEffect(() => {
     // Keep the input in sync with the server-rendered query after navigation.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setQuery(filters.q);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setQuery(filters.q ?? "");
     setDirection(filters.direction ?? "asc");
   }, [filters.direction, filters.q]);
 
-  const navigateWithForm = useCallback((form: HTMLFormElement, overrides?: Record<string, string>) => {
-    const formData = new FormData(form);
-    const params = new URLSearchParams();
-    for (const [key, value] of formData.entries()) {
-      if (typeof value === "string" && value.trim()) params.append(key, value.trim());
-    }
-    for (const [key, value] of Object.entries(overrides ?? {})) params.set(key, value);
-    params.delete("page");
-    const queryString = params.toString();
-    const destination = `${path}${queryString ? `?${queryString}` : ""}#scenes`;
-    const current = new URL(window.location.href);
-    const next = new URL(destination, current.origin);
-    if (current.pathname === next.pathname && current.search === next.search) return;
-    document.getElementById("scenes")?.scrollIntoView({
-      block: "start",
-      behavior: "auto",
-    });
-    setPending(true);
-    router.push(destination, { scroll: false });
-  }, [path, router, setPending]);
+  const navigateWithForm = useCallback(
+    (form: HTMLFormElement, overrides?: Record<string, string>) => {
+      const formData = new FormData(form);
+      const params = new URLSearchParams();
+      for (const [key, value] of formData.entries()) {
+        if (typeof value === "string" && value.trim())
+          params.append(key, value.trim());
+      }
+      for (const [key, value] of Object.entries(overrides ?? {}))
+        params.set(key, value);
+      params.delete("page");
+      const queryString = params.toString();
+      const destination = `${path}${queryString ? `?${queryString}` : ""}#scenes`;
+      const current = new URL(window.location.href);
+      const next = new URL(destination, current.origin);
+      if (current.pathname === next.pathname && current.search === next.search)
+        return;
+      document.getElementById("scenes")?.scrollIntoView({
+        block: "start",
+        behavior: "auto",
+      });
+      setPending(true);
+      router.push(destination, { scroll: false });
+    },
+    [path, router, setPending],
+  );
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
       const form = formRef.current;
       if (!form) return;
-      const currentQuery = new URL(window.location.href).searchParams.get("q")?.trim() ?? "";
+      const currentQuery =
+        new URL(window.location.href).searchParams.get("q")?.trim() ?? "";
       if (query.trim() === currentQuery) return;
       navigateWithForm(form);
     }, searchDebounceMs);
@@ -90,7 +102,11 @@ export function SceneFiltersBar({
       >
         <label className="search-field filter-search">
           <span className="sr-only">Search scene titles</span>
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="search-field__icon">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="search-field__icon"
+          >
             <circle cx="10.8" cy="10.8" r="6.8" />
             <path d="m16 16 5 5" />
           </svg>
@@ -114,7 +130,9 @@ export function SceneFiltersBar({
               }}
             >
               {Object.entries(sortLabels).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+                <option key={value} value={value}>
+                  {label}
+                </option>
               ))}
             </select>
             <input type="hidden" name="direction" value={direction} />
@@ -126,7 +144,10 @@ export function SceneFiltersBar({
               onClick={() => {
                 const nextDirection = direction === "asc" ? "desc" : "asc";
                 setDirection(nextDirection);
-                if (formRef.current) navigateWithForm(formRef.current, { direction: nextDirection });
+                if (formRef.current)
+                  navigateWithForm(formRef.current, {
+                    direction: nextDirection,
+                  });
               }}
             >
               <svg viewBox="0 0 40 36" fill="none" aria-hidden="true">
@@ -196,7 +217,9 @@ export function SceneFiltersBar({
           >
             Reset
           </button>
-          <button className="filter-submit" type="submit">Apply</button>
+          <button className="filter-submit" type="submit">
+            Apply
+          </button>
         </div>
       </form>
     </MobileFilterPanel>
@@ -222,12 +245,14 @@ export function ScenePageJump({
     const formData = new FormData(event.currentTarget);
     const params = new URLSearchParams();
     for (const [key, value] of formData.entries()) {
-      if (typeof value === "string" && value.trim()) params.append(key, value.trim());
+      if (typeof value === "string" && value.trim())
+        params.append(key, value.trim());
     }
     const destination = `${path}?${params.toString()}#scenes`;
     const current = new URL(window.location.href);
     const next = new URL(destination, current.origin);
-    if (current.pathname === next.pathname && current.search === next.search) return;
+    if (current.pathname === next.pathname && current.search === next.search)
+      return;
     document.getElementById("scenes")?.scrollIntoView({
       block: "start",
       behavior: "auto",
@@ -240,7 +265,12 @@ export function ScenePageJump({
     ["q", filters.q],
     ["sort", filters.sort === "id" ? "" : filters.sort],
     ["direction", filters.direction === "desc" ? "desc" : ""],
-    ...["maleTagPartner", "femaleTagPartner", "networkStudio", "siteWebserie"].flatMap((name) => {
+    ...[
+      "maleTagPartner",
+      "femaleTagPartner",
+      "networkStudio",
+      "siteWebserie",
+    ].flatMap((name) => {
       const filterValue = filters[name as keyof SceneFilters];
       return Array.isArray(filterValue)
         ? filterValue.map((value) => [name, value] as const)
@@ -249,10 +279,22 @@ export function ScenePageJump({
   ] as Array<readonly [string, string | undefined]>;
 
   return (
-    <form className="pagination__jump" action={path} method="get" onSubmit={goToPage}>
-      {values.map(([name, value], index) => value ? (
-        <input key={`${name}-${index}`} type="hidden" name={name} value={value} />
-      ) : null)}
+    <form
+      className="pagination__jump"
+      action={path}
+      method="get"
+      onSubmit={goToPage}
+    >
+      {values.map(([name, value], index) =>
+        value ? (
+          <input
+            key={`${name}-${index}`}
+            type="hidden"
+            name={name}
+            value={value}
+          />
+        ) : null,
+      )}
       <label htmlFor="scene-pagination-page">Go to page</label>
       <input
         id="scene-pagination-page"
@@ -265,7 +307,9 @@ export function ScenePageJump({
         defaultValue={page}
         required
       />
-      <button className="pagination__button" type="submit">Go</button>
+      <button className="pagination__button" type="submit">
+        Go
+      </button>
     </form>
   );
 }

@@ -4,5 +4,11 @@ export default function PornstarProfile({
   params,
   searchParams,
 }: PageProps<"/pornstar/[slug]">) {
-  return <PerformerProfilePage params={params} searchParams={searchParams} expectedCategory="pornstars" />;
+  return (
+    <PerformerProfilePage
+      params={params}
+      searchParams={searchParams}
+      expectedCategory="pornstars"
+    />
+  );
 }

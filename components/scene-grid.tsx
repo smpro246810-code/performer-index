@@ -236,7 +236,9 @@ export function SceneGrid({
             <p className="eyebrow eyebrow--muted">
               {result.available ? "NO MATCHES" : "NO SCENES"}
             </p>
-            <h3>{result.available ? "No scenes found." : "No scenes available."}</h3>
+            <h3>
+              {result.available ? "No scenes found." : "No scenes available."}
+            </h3>
             <p>
               {result.available
                 ? "Try a different search or clear one of the filters."

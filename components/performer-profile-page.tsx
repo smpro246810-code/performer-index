@@ -143,7 +143,7 @@ async function PerformerContent({
   if (!performer) notFound();
   if (expectedCategory && performer.category !== expectedCategory) notFound();
   const firstValue = (value: string | string[] | undefined) =>
-    Array.isArray(value) ? value[0] ?? "" : value ?? "";
+    Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
   const allValues = (value: string | string[] | undefined) =>
     (Array.isArray(value) ? value : value ? [value] : []).filter(Boolean);
   const sceneFilters = {
@@ -156,7 +156,11 @@ async function PerformerContent({
     direction: firstValue(search.direction) || "asc",
     page: Math.max(1, Number.parseInt(firstValue(search.page), 10) || 1),
   };
-  const scenes = await getScenesForPerformer(performer.name, performer.category, sceneFilters);
+  const scenes = await getScenesForPerformer(
+    performer.name,
+    performer.category,
+    sceneFilters,
+  );
   const categoryPath = {
     pornstars: "pornstar",
     "of-models": "model",

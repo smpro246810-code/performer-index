@@ -21,7 +21,8 @@ export type Scene = {
   screenCapsCount: number | null;
 };
 
-export type SceneSort = "id" | "scene-id" | "release-date" | "duration" | "title";
+export type SceneSort =
+  "id" | "scene-id" | "release-date" | "duration" | "title";
 
 export type SceneFilterOptions = {
   maleTagPartner: string[];
@@ -80,13 +81,18 @@ function partnerOptions(values: string[]): string[] {
       }
     }
   }
-  return [...unique.values()].sort((first, second) => first.localeCompare(second));
+  return [...unique.values()].sort((first, second) =>
+    first.localeCompare(second),
+  );
 }
 
 function countItems(value: string): number | null {
   if (!value) return null;
   if (/^\d+$/.test(value.trim())) return Number(value.trim());
-  const items = value.split(/[\r\n,;|]+/).map((item) => item.trim()).filter(Boolean);
+  const items = value
+    .split(/[\r\n,;|]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
   return items.length || null;
 }
 
@@ -112,7 +118,9 @@ function toScene(row: Record<string, unknown>, index: number): Scene {
     site: field(row, "Site/Webserie", "Site", "Webserie"),
     mainPerformer: field(row, "Pornstar", "Performer"),
     malePerformers: names(field(row, "Male Tag Partner", "Male Partners")),
-    femalePerformers: names(field(row, "Female Tag Partner", "Female Partners")),
+    femalePerformers: names(
+      field(row, "Female Tag Partner", "Female Partners"),
+    ),
     screenCapsCount: countItems(field(row, "ScreenCaps")),
   };
 }
@@ -126,7 +134,10 @@ function sceneTableName(performerName: string, category: Category): string {
   return `${prefix}__${performerName}`;
 }
 
-function stringArray(record: { [key: string]: Json | undefined }, key: string): string[] {
+function stringArray(
+  record: { [key: string]: Json | undefined },
+  key: string,
+): string[] {
   const value = record[key];
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
@@ -148,7 +159,12 @@ function readFilterOptions(value: Json | null): SceneFilterOptions {
 async function readFilterOptionsFromTable(
   client: SupabaseClient,
   tableName: string,
-  columns: { male: string | null; female: string | null; network: string | null; site: string | null },
+  columns: {
+    male: string | null;
+    female: string | null;
+    network: string | null;
+    site: string | null;
+  },
 ): Promise<SceneFilterOptions> {
   const values: SceneFilterOptions = {
     maleTagPartner: [],
@@ -162,8 +178,12 @@ async function readFilterOptionsFromTable(
     networkStudio: new Set<string>(),
     siteWebserie: new Set<string>(),
   };
-  const selectedColumns = [columns.male, columns.female, columns.network, columns.site]
-    .filter((column): column is string => Boolean(column));
+  const selectedColumns = [
+    columns.male,
+    columns.female,
+    columns.network,
+    columns.site,
+  ].filter((column): column is string => Boolean(column));
   if (!selectedColumns.length) return values;
   const pageSize = 500;
 
@@ -176,20 +196,26 @@ async function readFilterOptionsFromTable(
       .range(start, start + pageSize - 1);
 
     if (error) {
-      throw new Error(`Could not read scene filter values for ${tableName}: ${error.message}`);
+      throw new Error(
+        `Could not read scene filter values for ${tableName}: ${error.message}`,
+      );
     }
 
-    const rows = (data ?? []) as Record<string, unknown>[];
+    const rows = (data ?? []) as unknown[];
     for (const row of rows) {
+      if (typeof row !== "object" || row === null || Array.isArray(row))
+        continue;
+      const record = row as Record<string, unknown>;
       const valuesByKey = {
-        maleTagPartner: columns.male ? row[columns.male] : undefined,
-        femaleTagPartner: columns.female ? row[columns.female] : undefined,
-        networkStudio: columns.network ? row[columns.network] : undefined,
-        siteWebserie: columns.site ? row[columns.site] : undefined,
+        maleTagPartner: columns.male ? record[columns.male] : undefined,
+        femaleTagPartner: columns.female ? record[columns.female] : undefined,
+        networkStudio: columns.network ? record[columns.network] : undefined,
+        siteWebserie: columns.site ? record[columns.site] : undefined,
       };
       for (const key of Object.keys(sets) as Array<keyof typeof sets>) {
         const value = valuesByKey[key];
-        if (typeof value === "string" && value.trim()) sets[key].add(value.trim());
+        if (typeof value === "string" && value.trim())
+          sets[key].add(value.trim());
       }
     }
 
@@ -198,13 +224,19 @@ async function readFilterOptionsFromTable(
 
   values.maleTagPartner = partnerOptions([...sets.maleTagPartner]);
   values.femaleTagPartner = partnerOptions([...sets.femaleTagPartner]);
-  values.networkStudio = [...sets.networkStudio].sort((first, second) => first.localeCompare(second));
-  values.siteWebserie = [...sets.siteWebserie].sort((first, second) => first.localeCompare(second));
+  values.networkStudio = [...sets.networkStudio].sort((first, second) =>
+    first.localeCompare(second),
+  );
+  values.siteWebserie = [...sets.siteWebserie].sort((first, second) =>
+    first.localeCompare(second),
+  );
   return values;
 }
 
 function normalizeValues(values: string[] | undefined): string[] {
-  return [...new Set((values ?? []).map((value) => value.trim()).filter(Boolean))].slice(0, 100);
+  return [
+    ...new Set((values ?? []).map((value) => value.trim()).filter(Boolean)),
+  ].slice(0, 100);
 }
 
 function escapeInFilterValue(value: string): string {
@@ -215,7 +247,10 @@ function escapeInFilterValue(value: string): string {
 }
 
 function normalizeSort(value: string | undefined): SceneSort {
-  return value === "scene-id" || value === "release-date" || value === "duration" || value === "title"
+  return value === "scene-id" ||
+    value === "release-date" ||
+    value === "duration" ||
+    value === "title"
     ? value
     : "id";
 }
@@ -228,7 +263,10 @@ export async function getScenesForPerformer(
   const supabase = await createClient();
   const client = supabase as unknown as SupabaseClient;
   const tableName = sceneTableName(performerName, category);
-  const pageSize = Math.min(100, Math.max(1, Math.floor(filters.pageSize ?? 24)));
+  const pageSize = Math.min(
+    100,
+    Math.max(1, Math.floor(filters.pageSize ?? 24)),
+  );
   const requestedPage = Math.max(1, Math.floor(filters.page ?? 1));
   const query = filters.q?.trim().slice(0, 120) ?? "";
   const selected = {
@@ -249,7 +287,10 @@ export async function getScenesForPerformer(
 
   const schemaResponse = await client.from(tableName).select("*").limit(1);
   if (schemaResponse.error) {
-    if (schemaResponse.error.code === "42P01" || schemaResponse.error.code === "PGRST205") {
+    if (
+      schemaResponse.error.code === "42P01" ||
+      schemaResponse.error.code === "PGRST205"
+    ) {
       return {
         records: [] as Scene[],
         total: 0,
@@ -261,10 +302,15 @@ export async function getScenesForPerformer(
         filterOptions: defaultFilterOptions,
       };
     }
-    throw new Error(`Could not inspect scene columns for ${tableName}: ${schemaResponse.error.message || JSON.stringify(schemaResponse.error)}`);
+    throw new Error(
+      `Could not inspect scene columns for ${tableName}: ${schemaResponse.error.message || JSON.stringify(schemaResponse.error)}`,
+    );
   }
-  const availableColumns = new Set(Object.keys((schemaResponse.data?.[0] ?? {}) as Record<string, unknown>));
-  const firstColumn = (...candidates: string[]) => candidates.find((candidate) => availableColumns.has(candidate)) ?? null;
+  const availableColumns = new Set(
+    Object.keys((schemaResponse.data?.[0] ?? {}) as Record<string, unknown>),
+  );
+  const firstColumn = (...candidates: string[]) =>
+    candidates.find((candidate) => availableColumns.has(candidate)) ?? null;
   const columns = {
     male: firstColumn("Male Tag Partner", "Male Partners"),
     female: firstColumn("Female Tag Partner", "Female Partners"),
@@ -272,7 +318,9 @@ export async function getScenesForPerformer(
     site: firstColumn("Site/Webserie", "Site", "Webserie"),
   };
 
-  const applyFilters = (request: any) => {
+  const applyFilters = (
+    request: ReturnType<ReturnType<SupabaseClient["from"]>["select"]>,
+  ) => {
     let filtered = request.not("ID", "is", null);
     if (query) filtered = filtered.ilike("Title", `%${query}%`);
     for (const partner of selected.maleTagPartner) {
@@ -283,14 +331,20 @@ export async function getScenesForPerformer(
     }
     if (selected.networkStudio.length) {
       if (columns.network) {
-        filtered = filtered.in(columns.network, selected.networkStudio.map(escapeInFilterValue));
+        filtered = filtered.in(
+          columns.network,
+          selected.networkStudio.map(escapeInFilterValue),
+        );
       } else {
         filtered = filtered.is("ID", null);
       }
     }
     if (selected.siteWebserie.length) {
       if (columns.site) {
-        filtered = filtered.in(columns.site, selected.siteWebserie.map(escapeInFilterValue));
+        filtered = filtered.in(
+          columns.site,
+          selected.siteWebserie.map(escapeInFilterValue),
+        );
       } else {
         filtered = filtered.is("ID", null);
       }
@@ -299,12 +353,17 @@ export async function getScenesForPerformer(
   };
 
   const [countResponse, optionsResponse] = await Promise.all([
-    applyFilters(client.from(tableName).select("ID", { count: "exact", head: true })),
+    applyFilters(
+      client.from(tableName).select("ID", { count: "exact", head: true }),
+    ),
     supabase.rpc("performer_scene_filter_options", { scene_table: tableName }),
   ]);
 
   if (countResponse.error) {
-    if (countResponse.error.code === "42P01" || countResponse.error.code === "PGRST205") {
+    if (
+      countResponse.error.code === "42P01" ||
+      countResponse.error.code === "PGRST205"
+    ) {
       return {
         records: [] as Scene[],
         total: 0,
@@ -316,7 +375,9 @@ export async function getScenesForPerformer(
         filterOptions: defaultFilterOptions,
       };
     }
-    throw new Error(`Could not count scenes for ${tableName}: ${countResponse.error.message || JSON.stringify(countResponse.error)}`);
+    throw new Error(
+      `Could not count scenes for ${tableName}: ${countResponse.error.message || JSON.stringify(countResponse.error)}`,
+    );
   }
   const total = countResponse.count ?? 0;
   const totalPages = Math.ceil(total / pageSize);
@@ -325,7 +386,8 @@ export async function getScenesForPerformer(
     .order(sortColumn, { ascending: sortAscending, nullsFirst: false })
     .range((page - 1) * pageSize, page * pageSize - 1);
 
-  if (error) throw new Error(`Could not load scenes for ${tableName}: ${error.message}`);
+  if (error)
+    throw new Error(`Could not load scenes for ${tableName}: ${error.message}`);
   const rows = (data ?? []) as Record<string, unknown>[];
   // A missing or stale RPC schema cache falls back to the same values from the scene table.
   const filterOptions = optionsResponse.error
@@ -333,7 +395,9 @@ export async function getScenesForPerformer(
     : readFilterOptions(optionsResponse.data);
 
   return {
-    records: rows.map((row, index) => toScene(row, (page - 1) * pageSize + index)),
+    records: rows.map((row, index) =>
+      toScene(row, (page - 1) * pageSize + index),
+    ),
     total,
     page,
     pageSize,

@@ -297,6 +297,7 @@ function queryHref(
     bootyShape: string[];
     ageGroup: string[];
     sort: string;
+    direction: string;
   },
   page: number,
 ): string {
@@ -409,7 +410,10 @@ async function DirectoryContent({
     bootySize: allValues(params.bootySize),
     bootyShape: allValues(params.bootyShape),
     ageGroup: allValues(params.ageGroup),
-    sort: firstValue(params.sort) || "name-asc",
+    sort: firstValue(params.sort) === "age" ? "age" : "name",
+    direction:
+      firstValue(params.direction) ||
+      (firstValue(params.sort) === "name-desc" ? "desc" : "asc"),
   };
   const requestedPage = Math.max(
     1,
@@ -491,6 +495,7 @@ async function DirectoryContent({
                 <input type="hidden" name="category" value={filters.category} />
               ) : null}
               <input type="hidden" name="sort" value={filters.sort} />
+              <input type="hidden" name="direction" value={filters.direction} />
               <label className="search-field filter-search">
                 <span className="sr-only">
                   Search performer names and other names
@@ -550,7 +555,10 @@ async function DirectoryContent({
 
               <fieldset className="filter-group filter-group--sort">
                 <legend>Sort by</legend>
-                <SortBySelect value={filters.sort} />
+                <SortBySelect
+                  value={filters.sort}
+                  direction={filters.direction}
+                />
               </fieldset>
 
               <fieldset className="filter-group filter-group--others">
