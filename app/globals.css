@@ -822,6 +822,90 @@ select {
   position: relative;
 }
 
+.profile-view-toggle {
+  align-items: center;
+  display: flex;
+  gap: 5px;
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
+.profile-view-toggle button {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  padding: 7px 13px;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.profile-view-toggle button:hover,
+.profile-view-toggle button.is-active {
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--paper);
+}
+
+.profile-view--list .profile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.profile-view--list .profile-card {
+  border-radius: 10px;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.profile-view--list .profile-card:hover {
+  transform: none;
+}
+
+.profile-view--list .profile-card__link {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  min-height: 100px;
+  padding: 11px;
+}
+
+.profile-view--list .profile-card__image {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  flex: 0 0 72px;
+  height: 72px;
+}
+
+.profile-view--list .profile-card__category {
+  display: none;
+}
+
+.profile-view--list .profile-card__body {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.profile-view--list .profile-card__heading h2 {
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.profile-view--list .profile-card__arrow {
+  font-size: 22px;
+}
+
+@media (max-width: 1100px) {
+  .profile-view--list .profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .profile-grid--skeleton {
   background: var(--background);
   display: none;
@@ -1951,6 +2035,22 @@ select {
   .profile-grid {
     gap: 10px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-view-toggle {
+    justify-content: stretch;
+  }
+
+  .profile-view-toggle button {
+    flex: 1;
+  }
+
+  .profile-view--list .profile-card__link {
+    gap: 11px;
+  }
+
+  .profile-view--list .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .profile-card__body {

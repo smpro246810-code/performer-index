@@ -5,6 +5,7 @@ import { io } from "next/cache";
 import { signOut } from "@/app/actions/auth";
 import { MultiSelectCombobox } from "@/components/multi-select-combobox";
 import { ProfileImage } from "@/components/profile-image";
+import { ProfileViewToggle } from "@/components/profile-view-toggle";
 import { ResetFiltersButton } from "@/components/reset-filters-button";
 import { SortBySelect } from "@/components/sort-by-select";
 import {
@@ -648,14 +649,16 @@ async function DirectoryContent({
               <GridLoadingSkeleton
                 count={Math.max(8, pageResult.records.length)}
               />
-              <div className="profile-grid" id="profile-grid">
-                {pageResult.records.map((performer) => (
-                  <ProfileCard
-                    key={`${performer.category}:${performer.id}`}
-                    performer={performer}
-                  />
-                ))}
-              </div>
+              <ProfileViewToggle>
+                <div className="profile-grid" id="profile-grid">
+                  {pageResult.records.map((performer) => (
+                    <ProfileCard
+                      key={`${performer.category}:${performer.id}`}
+                      performer={performer}
+                    />
+                  ))}
+                </div>
+              </ProfileViewToggle>
             </div>
             {pageResult.totalPages > 1 ? (
               <nav className="pagination" aria-label="Profile pages">

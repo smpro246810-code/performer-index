@@ -301,10 +301,10 @@ export default function PerformerProfile({
         <PerformerContent params={params} />
       </Suspense>
 
-      <footer className="site-footer">
+      {/* <footer className="site-footer">
         <span>Performer Index</span>
         <Link href="/">Back to the collection ↑</Link>
-      </footer>
+      </footer> */}
     </main>
   );
 }
