@@ -11,6 +11,7 @@ type MultiSelectComboboxProps = {
   searchPlaceholder?: string;
   defaultValue: string[];
   stripNumericSuffix?: boolean;
+  preserveOptionText?: boolean;
   disabled?: boolean;
   selectedValues?: string[];
   onSelectionChange?: (values: string[]) => void;
@@ -24,6 +25,7 @@ export function MultiSelectCombobox({
   searchPlaceholder = "Search options...",
   defaultValue,
   stripNumericSuffix = false,
+  preserveOptionText = false,
   disabled = false,
   selectedValues,
   onSelectionChange,
@@ -42,10 +44,10 @@ export function MultiSelectCombobox({
     stripNumericSuffix
       ? option.replace(/\s*[\[{]\s*\+?\d+\s*[\]}]\s*$/, "").trim()
       : option;
+  const displayOption = (option: string) =>
+    preserveOptionText ? option : titleCaseValue(formatOption(option));
   const filteredOptions = options.filter((option) =>
-    titleCaseValue(formatOption(option))
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
+    displayOption(option).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
   );
   const allSelected =
     options.length > 0 && options.every((option) => selected.includes(option));
@@ -168,7 +170,7 @@ export function MultiSelectCombobox({
           {visibleSelections.length ? (
             visibleSelections.map((option) => (
               <span className="multi-select-combobox__chip" key={option}>
-                {titleCaseValue(formatOption(option))}
+                {displayOption(option)}
               </span>
             ))
           ) : (
@@ -189,7 +191,7 @@ export function MultiSelectCombobox({
         >
           {selected.map((option) => (
             <span className="multi-select-combobox__chip" key={option}>
-              {titleCaseValue(formatOption(option))}
+              {displayOption(option)}
             </span>
           ))}
           {selected.length > 0 ? (
@@ -291,7 +293,7 @@ export function MultiSelectCombobox({
                     >
                       {isSelected ? "✓" : ""}
                     </span>
-                    <span>{titleCaseValue(formatOption(option))}</span>
+                    <span>{displayOption(option)}</span>
                   </button>
                 );
               })

@@ -88,6 +88,8 @@ async function EditSceneContent({
     sourceUrl: typeof row["Source URL"] === "string" ? row["Source URL"] : "",
     videoLinks: lines(row["Video Links"]),
     data18Urls: lines(row["Data18/IAFD URL"]),
+    telegramLink:
+      typeof row["Telegram Link"] === "string" ? row["Telegram Link"] : "",
     isVrVideo:
       row["Is VR Video?"] === true
         ? "true"

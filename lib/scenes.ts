@@ -4,7 +4,6 @@ import { getImageSource } from "@/lib/image-urls";
 
 export type Scene = {
   id: string;
-  sceneNumber: string;
   title: string;
   thumbnailCandidates: string[];
   videoStills: string[];
@@ -24,7 +23,7 @@ export type Scene = {
   metadata?: Record<string, unknown>;
 };
 export type SceneSort =
-  "id" | "scene-id" | "release-date" | "duration" | "title";
+  "created_at" | "updated_at" | "release-date" | "duration" | "title";
 export type SceneFilterOptions = {
   maleTagPartner: string[];
   femaleTagPartner: string[];
@@ -58,9 +57,6 @@ export function sceneTitleSlug(title: string): string {
 function values(items: string[] | null | undefined) {
   return (items ?? []).map((item) => item.trim()).filter(Boolean);
 }
-function asString(value: unknown) {
-  return value == null ? "" : String(value);
-}
 function durationLabel(value: number | null) {
   if (value == null) return "";
   const hours = Math.floor(value / 3600),
@@ -89,7 +85,6 @@ function toScene(
     .filter((value): value is string => Boolean(value));
   return {
     id: row.id,
-    sceneNumber: asString(row["Data18 Scene Id"]),
     title: row.Title || row.Name || "Untitled scene",
     thumbnailCandidates,
     videoStills,
@@ -283,25 +278,30 @@ export async function getScenesForPerformer(
       optionSets.networkStudio.add(row["Network/Studio"]);
     if (row["Site/Webserie"]) optionSets.siteWebserie.add(row["Site/Webserie"]);
   }
-  const sort = (
-    ["scene-id", "release-date", "duration", "title"].includes(
-      filters.sort ?? "",
-    )
-      ? filters.sort
-      : "id"
-  ) as SceneSort;
+  const availableSorts: SceneSort[] = [
+    "created_at",
+    "updated_at",
+    "release-date",
+    "duration",
+    "title",
+  ];
+  const sort = availableSorts.includes(filters.sort as SceneSort)
+    ? (filters.sort as SceneSort)
+    : "created_at";
   const direction = filters.direction === "desc" ? -1 : 1;
   rows.sort((a, b) => {
     const result =
-      sort === "title"
-        ? a.Title.localeCompare(b.Title)
-        : sort === "release-date"
-          ? (a["Release Date"] ?? "").localeCompare(b["Release Date"] ?? "")
-          : sort === "duration"
-            ? (a.Duration ?? -1) - (b.Duration ?? -1)
-            : sort === "scene-id"
-              ? (a["Data18 Scene Id"] ?? -1) - (b["Data18 Scene Id"] ?? -1)
-              : a.id.localeCompare(b.id);
+      sort === "created_at"
+        ? a.created_at.localeCompare(b.created_at)
+        : sort === "updated_at"
+          ? a.updated_at.localeCompare(b.updated_at)
+          : sort === "title"
+            ? a.Title.localeCompare(b.Title)
+            : sort === "release-date"
+              ? (a["Release Date"] ?? "").localeCompare(
+                  b["Release Date"] ?? "",
+                )
+              : (a.Duration ?? -1) - (b.Duration ?? -1);
     return result * direction;
   });
   const pageSize = Math.min(

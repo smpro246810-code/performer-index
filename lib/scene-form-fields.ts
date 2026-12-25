@@ -43,6 +43,7 @@ export const sceneFormSections: SceneFormSection[] = [
     fields: [
       { name: "isVrVideo", kind: "boolean" },
       { name: "teleSave", kind: "boolean" },
+      { name: "telegramLink", kind: "text" },
     ],
   },
 ];

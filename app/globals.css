@@ -3604,6 +3604,8 @@ select {
 
 .scene-detail__metadata-row--full {
   grid-column: 1 / -1;
+  grid-template-columns: minmax(105px, 180px) minmax(0, 1fr);
+  margin-top: 16px;
 }
 
 .scene-detail__metadata-row dt {
@@ -3668,6 +3670,7 @@ select {
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.7;
+  transform: translateY(-2px);
   width: 18px;
 }
 
@@ -3804,6 +3807,10 @@ select {
 
   .scene-detail__metadata-row {
     column-gap: 14px;
+    grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.2fr);
+  }
+
+  .scene-detail__metadata-row--full {
     grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.2fr);
   }
 

@@ -107,6 +107,8 @@ function sceneValuesFromForm(
     "Source URL": values.sourceUrl.trim() || null,
     "Video Links": lines(values.videoLinks),
     "Data18/IAFD URL": lines(values.data18Urls),
+    "Telegram Link":
+      values.teleSave === "true" ? values.telegramLink.trim() || null : null,
     TeleLabel: teleLabelFromForm(values, mainPerformerName) || null,
     "Is VR Video?":
       values.isVrVideo === "true"

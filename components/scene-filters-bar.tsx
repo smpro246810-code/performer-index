@@ -15,8 +15,8 @@ import type { Category } from "@/lib/performers";
 import type { SceneFilterOptions, SceneFilters, SceneSort } from "@/lib/scenes";
 
 const sortLabels: Record<SceneSort, string> = {
-  id: "ID",
-  "scene-id": "Scene ID",
+  created_at: "Created At",
+  updated_at: "Updated At",
   "release-date": "Release Date",
   duration: "Duration",
   title: "Title",
@@ -197,7 +197,7 @@ export function SceneFiltersBar({
             <select
               className="filter-group__sort-select"
               name="sort"
-              defaultValue={filters.sort ?? "id"}
+              defaultValue={filters.sort ?? "created_at"}
               onChange={() => {
                 if (formRef.current) navigateWithForm(formRef.current);
               }}
@@ -295,7 +295,7 @@ export function SceneFiltersBar({
               setDirection("asc");
               const sortControl = form?.elements.namedItem("sort");
               if (sortControl instanceof HTMLSelectElement) {
-                sortControl.value = "id";
+                sortControl.value = "created_at";
               }
 
               const current = new URL(window.location.href);
@@ -352,7 +352,7 @@ export function ScenePageJump({
 
   const values = [
     ["q", filters.q],
-    ["sort", filters.sort === "id" ? "" : filters.sort],
+    ["sort", filters.sort === "created_at" ? "" : filters.sort],
     ["direction", filters.direction === "desc" ? "desc" : ""],
     ...[
       "maleTagPartner",

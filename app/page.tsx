@@ -20,12 +20,14 @@ import {
   categoryBadgeLabels,
   categoryLabels,
   listPerformers,
+  performerSortOptions,
   performerSlug,
   type Category,
   type Performer,
 } from "@/lib/performers";
 import { getImageSource } from "@/lib/image-urls";
 import { getCurrentRole } from "@/lib/auth/roles";
+import { getPerformerCustomOptions } from "@/lib/custom-options";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -36,242 +38,6 @@ const categories: Array<Category | "all"> = [
   "of-models",
   "celebrities",
 ];
-const nationalityOptions = [
-  "American",
-  "Antiguan",
-  "Bahamian",
-  "Barbadian",
-  "Belizean",
-  "British Virgin Islander",
-  "Canadian",
-  "Costa Rican",
-  "Cuban",
-  "Curaçaoan",
-  "Dominican",
-  "Dutch Antillean",
-  "Guatemalan",
-  "Haitian",
-  "Honduran",
-  "Jamaican",
-  "Mexican",
-  "Nicaraguan",
-  "Panamanian",
-  "Puerto Rican",
-  "Saint Lucian",
-  "Salvadoran",
-  "Trinidadian",
-  "Turks and Caicos Islander",
-  "U.S. Virgin Islander",
-  "Argentine",
-  "Bolivian",
-  "Brazilian",
-  "Chilean",
-  "Colombian",
-  "Ecuadorian",
-  "Guyanese",
-  "Paraguayan",
-  "Peruvian",
-  "Surinamese",
-  "Uruguayan",
-  "Venezuelan",
-  "Afghan",
-  "Armenian",
-  "Azerbaijani",
-  "Bahraini",
-  "Bruneian",
-  "Burmese",
-  "Cambodian",
-  "Chinese",
-  "Emirati",
-  "Filipino",
-  "Georgian",
-  "Hong Konger",
-  "Indian",
-  "Indonesian",
-  "Iranian",
-  "Iraqi",
-  "Israeli",
-  "Japanese",
-  "Jordanian",
-  "Kazakhstani",
-  "Kuwaiti",
-  "Kyrgyzstani",
-  "Laotian",
-  "Lebanese",
-  "Malaysian",
-  "Mongolian",
-  "Nepalese",
-  "North Korean",
-  "Pakistani",
-  "Saudi",
-  "Singaporean",
-  "South Korean",
-  "Sri Lankan",
-  "Syrian",
-  "Taiwanese",
-  "Tajikistani",
-  "Thai",
-  "Turkish",
-  "Turkmen",
-  "Uzbekistani",
-  "Vietnamese",
-  "Albanian",
-  "Austrian",
-  "Belarusian",
-  "Belgian",
-  "Bosnian",
-  "British",
-  "Bulgarian",
-  "Croatian",
-  "Cypriot",
-  "Czech",
-  "Danish",
-  "Dutch",
-  "Estonian",
-  "Finnish",
-  "French",
-  "German",
-  "Greek",
-  "Hungarian",
-  "Icelandic",
-  "Irish",
-  "Italian",
-  "Kosovar",
-  "Latvian",
-  "Liechtensteiner",
-  "Lithuanian",
-  "Luxembourgish",
-  "Macedonian",
-  "Maltese",
-  "Moldovan",
-  "Monacan",
-  "Montenegrin",
-  "North Macedonian",
-  "Norwegian",
-  "Polish",
-  "Portuguese",
-  "Romanian",
-  "Russian",
-  "Sammarinese",
-  "Serbian",
-  "Slovak",
-  "Slovenian",
-  "Spanish",
-  "Swedish",
-  "Swiss",
-  "Ukrainian",
-  "Welsh",
-  "Scottish",
-  "English",
-  "Algerian",
-  "Angolan",
-  "Cameroonian",
-  "Cape Verdean",
-  "Congolese",
-  "Egyptian",
-  "Equatorial Guinean",
-  "Ethiopian",
-  "Gabonese",
-  "Ghanaian",
-  "Guinean",
-  "Ivorian",
-  "Kenyan",
-  "Malagasy",
-  "Mauritian",
-  "Moroccan",
-  "Namibian",
-  "Nigerian",
-  "Rwandan",
-  "Senegalese",
-  "Sierra Leonean",
-  "Somali",
-  "South African",
-  "South Sudanese",
-  "Sudanese",
-  "Tanzanian",
-  "Togolese",
-  "Tunisian",
-  "Ugandan",
-  "Zambian",
-  "Zimbabwean",
-  "American Samoan",
-  "Australian",
-  "Fijian",
-  "French Polynesian",
-  "Guamanian",
-  "New Zealand",
-  "Papua New Guinean",
-  "Samoan",
-  "Tongan",
-].sort((first, second) =>
-  first.localeCompare(second, undefined, { sensitivity: "base" }),
-);
-const ethnicityOptions = [
-  "Asian",
-  "Black",
-  "Caucasian (White)",
-  "Latina/Latino (Hispanic)",
-  "Middle Eastern / North African",
-  "Native American",
-  "Pacific Islander",
-  "South Asian",
-  "Mixed-race",
-  "Other",
-];
-const bodyTypeOptions = [
-  "SKINNY",
-  "TONED",
-  "FIT",
-  "ATHLETIC",
-  "BUILT",
-  "CHUBBY",
-  "PLUS-SIZE",
-  "PETITE",
-  "TALL",
-];
-const bodyShapeOptions = [
-  "RECTANGLE/BANANA",
-  "TRIANGLE/PEAR/SPOON",
-  "INVERTED TRIANGLE/APPLE",
-  "HOURGLASS",
-];
-const breastTypeOptions = ["NATURAL TITS", "FAKE TITS"];
-const breastImplantTypeOptions = [
-  "Silicone Implants",
-  "Saline Implants",
-  "String Implants",
-];
-const breastSizeOptions = [
-  "SMALL TITS",
-  "AVERAGE TITS",
-  "BIG TITS",
-  "HUGE TITS",
-  "MASSIVE TITS",
-];
-const breastShapeOptions = ["PERKY TITS", "SAGGY TITS"];
-const bootyTypeOptions = ["NATURAL BOOTY", "FAKE BOOTY"];
-const bootySizeOptions = [
-  "SMALL_BOOTY",
-  "AVERAGE_BOOTY",
-  "BIG_BOOTY",
-  "HUGE_BOOTY",
-  "MASSIVE_BOOTY",
-];
-const bootyShapeOptions = [
-  "A-Shaped (Heart Butt / Peach Butt)",
-  "V-Shaped (Inverted Butt)",
-  "H-Shaped (Square Butt)",
-  "O-Shaped (Round / Bubble Butt)",
-  "I-Shaped (Pancake / Flat Butt)",
-  "Shelf Butt (subtype of O-shaped)",
-];
-const ageOptions = [
-  "TEEN (18-19)",
-  "YOUNG_ADULT (20-25)",
-  "ADULT (26-34)",
-  "MILF (35+)",
-];
-
 function firstValue(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
@@ -396,6 +162,7 @@ async function DirectoryContent({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
+  const requestedSort = firstValue(params.sort);
   const filters = {
     q: firstValue(params.q).trim(),
     category: firstValue(params.category),
@@ -411,22 +178,25 @@ async function DirectoryContent({
     bootySize: allValues(params.bootySize),
     bootyShape: allValues(params.bootyShape),
     ageGroup: allValues(params.ageGroup),
-    sort: firstValue(params.sort) === "age" ? "age" : "name",
-    direction:
-      firstValue(params.direction) ||
-      (firstValue(params.sort) === "name-desc" ? "desc" : "asc"),
+    sort: performerSortOptions.includes(requestedSort as (typeof performerSortOptions)[number])
+      ? requestedSort
+      : "created_at",
+    direction: firstValue(params.direction) === "desc" ? "desc" : "asc",
   };
   const requestedPage = Math.max(
     1,
     Number.parseInt(firstValue(params.page), 10) || 1,
   );
   await io();
-  const pageResult = await listPerformers({
-    ...filters,
-    category: filters.category || "all",
-    page: requestedPage,
-    pageSize,
-  });
+  const [pageResult, customOptions] = await Promise.all([
+    listPerformers({
+      ...filters,
+      category: filters.category || "all",
+      page: requestedPage,
+      pageSize,
+    }),
+    getPerformerCustomOptions(),
+  ]);
   const categoryCounts = pageResult.categoryCounts;
   const activeCategory = categories.find(
     (category): category is Category =>
@@ -570,21 +340,24 @@ async function DirectoryContent({
                   <MultiSelectCombobox
                     label="Nationality"
                     name="nationality"
-                    options={nationalityOptions}
+                    options={customOptions.nationality}
+                    preserveOptionText
                     placeholder="Nationality"
                     defaultValue={filters.nationality}
                   />
                   <MultiSelectCombobox
                     label="Ethnicity"
                     name="ethnicity"
-                    options={ethnicityOptions}
+                    options={customOptions.ethnicity}
+                    preserveOptionText
                     placeholder="Ethnicity"
                     defaultValue={filters.ethnicity}
                   />
                   <MultiSelectCombobox
                     label="Age"
                     name="ageGroup"
-                    options={ageOptions}
+                    options={customOptions.ageGroup}
+                    preserveOptionText
                     placeholder="Age"
                     defaultValue={filters.ageGroup}
                   />
@@ -596,14 +369,16 @@ async function DirectoryContent({
                   <MultiSelectCombobox
                     label="Body Type"
                     name="bodyType"
-                    options={bodyTypeOptions}
+                    options={customOptions.bodyType}
+                    preserveOptionText
                     placeholder="Body Type"
                     defaultValue={filters.bodyType}
                   />
                   <MultiSelectCombobox
                     label="Body Shape"
                     name="bodyShape"
-                    options={bodyShapeOptions}
+                    options={customOptions.bodyShape}
+                    preserveOptionText
                     placeholder="Body Shape"
                     defaultValue={filters.bodyShape}
                   />
@@ -615,28 +390,32 @@ async function DirectoryContent({
                   <MultiSelectCombobox
                     label="Breast Type"
                     name="breastType"
-                    options={breastTypeOptions}
+                    options={customOptions.breastType}
+                    preserveOptionText
                     placeholder="Breast Type"
                     defaultValue={filters.breastType}
                   />
                   <MultiSelectCombobox
                     label="Breast Implant Type"
                     name="breastImplantType"
-                    options={breastImplantTypeOptions}
+                    options={customOptions.breastImplantType}
+                    preserveOptionText
                     placeholder="Breast Implant Type"
                     defaultValue={filters.breastImplantType}
                   />
                   <MultiSelectCombobox
                     label="Breast Size"
                     name="breastSize"
-                    options={breastSizeOptions}
+                    options={customOptions.breastSize}
+                    preserveOptionText
                     placeholder="Breast Size"
                     defaultValue={filters.breastSize}
                   />
                   <MultiSelectCombobox
                     label="Breast Shape"
                     name="breastShape"
-                    options={breastShapeOptions}
+                    options={customOptions.breastShape}
+                    preserveOptionText
                     placeholder="Breast Shape"
                     defaultValue={filters.breastShape}
                   />
@@ -648,21 +427,24 @@ async function DirectoryContent({
                   <MultiSelectCombobox
                     label="Booty Type"
                     name="bootyType"
-                    options={bootyTypeOptions}
+                    options={customOptions.bootyType}
+                    preserveOptionText
                     placeholder="Booty Type"
                     defaultValue={filters.bootyType}
                   />
                   <MultiSelectCombobox
                     label="Booty Size"
                     name="bootySize"
-                    options={bootySizeOptions}
+                    options={customOptions.bootySize}
+                    preserveOptionText
                     placeholder="Booty Size"
                     defaultValue={filters.bootySize}
                   />
                   <MultiSelectCombobox
                     label="Booty Shape"
                     name="bootyShape"
-                    options={bootyShapeOptions}
+                    options={customOptions.bootyShape}
+                    preserveOptionText
                     placeholder="Booty Shape"
                     defaultValue={filters.bootyShape}
                   />

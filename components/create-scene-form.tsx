@@ -38,6 +38,7 @@ const sceneFieldLabels: Record<string, string> = {
   pictureSets: "Picture Sets",
   videoLinks: "Video Links",
   data18Urls: "Data18/IAFD URL",
+  telegramLink: "Telegram Link",
   isVrVideo: "Is VR Video?",
   teleSave: "TeleSave?",
   maleTagPartners: "Male Tag Partners",
@@ -65,6 +66,7 @@ function FieldControl({
   studios,
   selectedDistributor,
   selectedSite,
+  selectedTeleSave,
   onDistributorChange,
 }: {
   field: SceneFormField;
@@ -75,8 +77,13 @@ function FieldControl({
   studios: readonly string[];
   selectedDistributor: string;
   selectedSite: string;
+  selectedTeleSave: string;
   onDistributorChange: (value: string) => void;
 }) {
+  if (field.name === "telegramLink" && selectedTeleSave !== "true") {
+    return null;
+  }
+
   const id = `scene-${field.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const formError =
     field.kind === "duration"
@@ -261,7 +268,7 @@ function FieldControl({
       <input
         {...register(field.name as keyof SceneFormValues)}
         {...controlProps}
-        type="text"
+        type={field.name === "telegramLink" ? "url" : "text"}
         placeholder={sceneFieldLabels[field.name]}
       />
     );
@@ -300,6 +307,7 @@ const defaultValues: SceneFormValues = {
   sourceUrl: "",
   videoLinks: "",
   data18Urls: "",
+  telegramLink: "",
   isVrVideo: "",
   teleSave: "",
   maleTagPartners: "",
@@ -342,6 +350,7 @@ export function SceneForm({
 
   const selectedDistributor = useWatch({ control, name: "studio" });
   const selectedSite = useWatch({ control, name: "site" });
+  const selectedTeleSave = useWatch({ control, name: "teleSave" });
   const studios = selectedDistributor
     ? (studiosByDistributor[selectedDistributor] ?? [])
     : [];
@@ -393,6 +402,7 @@ export function SceneForm({
                   studios={studios}
                   selectedDistributor={selectedDistributor}
                   selectedSite={selectedSite}
+                  selectedTeleSave={selectedTeleSave}
                   onDistributorChange={() =>
                     setValue("site", "", { shouldValidate: true })
                   }

@@ -23,7 +23,52 @@ export function performerSlug(name: string): string {
     .replace(/^-|-$/g, "");
 }
 
-export type PerformerSort = "age" | "name";
+export type PerformerSort =
+  | "created_at"
+  | "updated_at"
+  | "name"
+  | "rating"
+  | "rank"
+  | "age"
+  | "years-active"
+  | "started-year"
+  | "started-age"
+  | "height"
+  | "weight"
+  | "bra-size"
+  | "cup-size";
+
+export const performerSortOptions: PerformerSort[] = [
+  "created_at",
+  "updated_at",
+  "name",
+  "rating",
+  "rank",
+  "age",
+  "years-active",
+  "started-year",
+  "started-age",
+  "height",
+  "weight",
+  "bra-size",
+  "cup-size",
+];
+
+const cupSizeOrder = ["AA", "A", "B", "C", "D", "DD", "E", "F", "FF", "G", "GG", "H", "HH", "J", "JJ", "K"];
+
+function braSize(value: string | null): number | null {
+  const match = value?.match(/\d+/);
+  return match ? Number(match[0]) : null;
+}
+
+function cupSize(value: string | null): number | null {
+  if (!value) return null;
+  const normalized = value.toUpperCase();
+  const cup = [...cupSizeOrder]
+    .sort((first, second) => second.length - first.length)
+    .find((size) => new RegExp(`(?:^|[^A-Z])${size}(?=$|[^A-Z])`).test(normalized));
+  return cup ? cupSizeOrder.indexOf(cup) : null;
+}
 export type Performer = {
   id: string;
   category: Category;
@@ -107,6 +152,21 @@ function normalizeValues(values: string[] | undefined) {
   ];
 }
 
+function yearsActive(value: string | null) {
+  const match = value?.match(/(\d+(?:\.\d+)?)\s+years?\s+active/i);
+  return match ? Number(match[1]) : null;
+}
+
+function startedYear(value: string | null) {
+  const match = value?.match(/\b(\d{4})\b/);
+  return match ? Number(match[1]) : null;
+}
+
+function startedAge(value: string | null) {
+  const match = value?.match(/started(?:\s+around)?\s+(\d+(?:\.\d+)?)/i);
+  return match ? Number(match[1]) : null;
+}
+
 async function getAuthenticatedClient() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
@@ -183,15 +243,104 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     celebrities: 0,
   } satisfies Record<Category, number>;
   for (const row of data) categoryCounts[categoryFromValue(row.Category)]++;
-  const sort = input.sort === "age" ? "age" : "name";
+  const sort = performerSortOptions.includes(input.sort as PerformerSort)
+    ? (input.sort as PerformerSort)
+    : "created_at";
   const direction = input.direction === "desc" ? -1 : 1;
-  rows.sort((a, b) =>
-    sort === "age"
-      ? ((a.Age ?? Number.MAX_SAFE_INTEGER) -
-          (b.Age ?? Number.MAX_SAFE_INTEGER)) *
-          direction || a.Name.localeCompare(b.Name)
-      : a.Name.localeCompare(b.Name) * direction,
-  );
+  function compareNullable<T>(
+    first: T | null,
+    second: T | null,
+    compare: (left: T, right: T) => number,
+  ) {
+    if (first === null && second === null) return 0;
+    if (first === null) return 1;
+    if (second === null) return -1;
+    return compare(first, second) * direction;
+  }
+
+  rows.sort((first, second) => {
+    const firstYearsActive = first["Years active"];
+    const secondYearsActive = second["Years active"];
+    let comparison = 0;
+
+    switch (sort) {
+      case "created_at":
+        comparison = compareNullable(first.created_at, second.created_at, (a, b) => a.localeCompare(b));
+        break;
+      case "updated_at":
+        comparison = compareNullable(first.updated_at, second.updated_at, (a, b) => a.localeCompare(b));
+        break;
+      case "name":
+        comparison = first.Name.localeCompare(second.Name) * direction;
+        break;
+      case "rating":
+        comparison = compareNullable(first.Rating, second.Rating, (a, b) => a - b);
+        break;
+      case "rank":
+        comparison = compareNullable(first.Rank, second.Rank, (a, b) => a - b);
+        break;
+      case "age":
+        comparison = compareNullable(first.Age, second.Age, (a, b) => a - b);
+        break;
+      case "years-active":
+        comparison = compareNullable(
+          yearsActive(firstYearsActive),
+          yearsActive(secondYearsActive),
+          (a, b) => a - b,
+        );
+        break;
+      case "started-year":
+        comparison = compareNullable(
+          startedYear(firstYearsActive),
+          startedYear(secondYearsActive),
+          (a, b) => a - b,
+        );
+        break;
+      case "started-age":
+        comparison = compareNullable(
+          startedAge(firstYearsActive),
+          startedAge(secondYearsActive),
+          (a, b) => a - b,
+        );
+        break;
+      case "height":
+        comparison = compareNullable(first.Height, second.Height, (a, b) => a - b);
+        break;
+      case "weight":
+        comparison = compareNullable(first.Weight, second.Weight, (a, b) => a - b);
+        break;
+      case "bra-size":
+        comparison = compareNullable(
+          braSize(first["Bra/Cup Size"]),
+          braSize(second["Bra/Cup Size"]),
+          (a, b) => a - b,
+        );
+        if (comparison === 0) {
+          comparison = compareNullable(
+            cupSize(first["Bra/Cup Size"]),
+            cupSize(second["Bra/Cup Size"]),
+            (a, b) => a - b,
+          );
+        }
+        break;
+      case "cup-size":
+        comparison = compareNullable(
+          cupSize(first["Bra/Cup Size"]),
+          cupSize(second["Bra/Cup Size"]),
+          (a, b) => a - b,
+        );
+        if (comparison === 0) {
+          comparison = compareNullable(
+            braSize(first["Bra/Cup Size"]),
+            braSize(second["Bra/Cup Size"]),
+            (a, b) => a - b,
+          );
+        }
+        break;
+    }
+
+    return comparison || first.Name.localeCompare(second.Name);
+  });
 
   const pageSize = Math.min(pageSizeLimit, Math.max(1, input.pageSize ?? 24));
   const total = rows.length;

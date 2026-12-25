@@ -305,8 +305,8 @@ async function SceneDetailContent({
                 {scene.site ? (
                   <span className="scene-detail__fact scene-detail__fact--text">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <rect x="2.5" y="5" width="13.5" height="14" rx="2" />
-                      <path d="m16 9 5-3v12l-5-3" />
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z" />
                     </svg>
                     <span className="scene-detail__fact-copy">
                       <strong>Site:</strong>

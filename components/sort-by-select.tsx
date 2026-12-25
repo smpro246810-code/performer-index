@@ -32,8 +32,19 @@ export function SortBySelect({ value, direction }: SortBySelectProps) {
         value={value}
         onChange={(event) => updateSort(event.currentTarget.value)}
       >
+        <option value="created_at">Created At</option>
+        <option value="updated_at">Updated At</option>
         <option value="name">Name</option>
+        <option value="rating">Rating</option>
+        <option value="rank">Rank</option>
         <option value="age">Age</option>
+        <option value="years-active">Years Active</option>
+        <option value="started-year">Started Year</option>
+        <option value="started-age">Started Age</option>
+        <option value="height">Height</option>
+        <option value="weight">Weight</option>
+        <option value="bra-size">Bra Size</option>
+        <option value="cup-size">Cup Size</option>
       </select>
       <button
         className="scene-sort-direction"

@@ -18,6 +18,7 @@ export const sceneFormSchema = z
     data18Urls: z.string(),
     isVrVideo: z.string(),
     teleSave: z.string(),
+    telegramLink: z.string(),
     maleTagPartners: z.string(),
     femaleTagPartners: z.string(),
   })
@@ -120,6 +121,21 @@ export const sceneFormSchema = z
           });
           break;
         }
+      }
+    }
+
+    const telegramLink = values.telegramLink.trim();
+    if (values.teleSave === "true" && telegramLink) {
+      try {
+        const url = new URL(telegramLink);
+        if (!url.protocol.startsWith("http"))
+          throw new Error("Invalid protocol");
+      } catch {
+        context.addIssue({
+          code: "custom",
+          path: ["telegramLink"],
+          message: "Enter a valid Telegram link.",
+        });
       }
     }
   });

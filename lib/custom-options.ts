@@ -16,14 +16,16 @@ export type PerformerOptionKey =
 
 export type PerformerCustomOptions = Record<PerformerOptionKey, string[]>;
 
-function uniqueValues(values: Array<string | null | undefined>): string[] {
-  const unique = new Map<string, string>();
+function optionValues(values: Array<string | null | undefined>): string[] {
+  const unique = new Set<string>();
+  const options: string[] = [];
   for (const value of values) {
-    const cleaned = value?.trim();
-    if (cleaned && !unique.has(cleaned.toLocaleLowerCase()))
-      unique.set(cleaned.toLocaleLowerCase(), cleaned);
+    if (value === null || value === undefined || !value.trim() || unique.has(value))
+      continue;
+    unique.add(value);
+    options.push(value);
   }
-  return [...unique.values()];
+  return options;
 }
 
 export async function getPerformerCustomOptions(): Promise<PerformerCustomOptions> {
@@ -37,8 +39,8 @@ export async function getPerformerCustomOptions(): Promise<PerformerCustomOption
   const rows = data ?? [];
 
   return {
-    ethnicity: uniqueValues(rows.map((row) => row.Ethnicity)),
-    nationality: uniqueValues(
+    ethnicity: optionValues(rows.map((row) => row.Ethnicity)),
+    nationality: optionValues(
       rows.flatMap((row) => [
         row["Nationality (North America)"],
         row["Nationality (South America)"],
@@ -48,17 +50,17 @@ export async function getPerformerCustomOptions(): Promise<PerformerCustomOption
         row["Nationality (Oceania)"],
       ]),
     ),
-    bodyType: uniqueValues(rows.map((row) => row["Body Type"])),
-    bodyShape: uniqueValues(rows.map((row) => row["Body Shape"])),
-    breastType: uniqueValues(rows.map((row) => row["Breast Type"])),
-    breastImplantType: uniqueValues(
+    bodyType: optionValues(rows.map((row) => row["Body Type"])),
+    bodyShape: optionValues(rows.map((row) => row["Body Shape"])),
+    breastType: optionValues(rows.map((row) => row["Breast Type"])),
+    breastImplantType: optionValues(
       rows.map((row) => row["Breast Implant Type"]),
     ),
-    breastSize: uniqueValues(rows.map((row) => row["Breast Size"])),
-    breastShape: uniqueValues(rows.map((row) => row["Breast Shape"])),
-    bootyType: uniqueValues(rows.map((row) => row["Booty Type"])),
-    bootySize: uniqueValues(rows.map((row) => row["Booty Size"])),
-    bootyShape: uniqueValues(rows.map((row) => row["Booty Shape"])),
-    ageGroup: uniqueValues(rows.map((row) => row.Age)),
+    breastSize: optionValues(rows.map((row) => row["Breast Size"])),
+    breastShape: optionValues(rows.map((row) => row["Breast Shape"])),
+    bootyType: optionValues(rows.map((row) => row["Booty Type"])),
+    bootySize: optionValues(rows.map((row) => row["Booty Size"])),
+    bootyShape: optionValues(rows.map((row) => row["Booty Shape"])),
+    ageGroup: optionValues(rows.map((row) => row.Age)),
   };
 }
