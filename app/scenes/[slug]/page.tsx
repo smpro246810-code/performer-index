@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
-import { SceneDetailBack } from "@/components/scene-detail-back";
+import { SceneDetailBack, SceneReturnLink, SceneScrollRestoration } from "@/components/scene-detail-back";
+import { DeleteSceneButton } from "@/components/delete-scene-button";
 import { SceneDetailSkeleton } from "@/components/scene-detail-skeleton";
 import { SceneThumbnail } from "@/components/scene-thumbnail";
 import { SceneVideoStills } from "@/components/scene-video-stills";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/performers";
 import { getSceneForPerformer, sceneTitleSlug } from "@/lib/scenes";
 import { isHttpUrl } from "@/lib/image-urls";
+import { getCurrentRole } from "@/lib/auth/roles";
 import type { Category } from "@/lib/performers";
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -91,6 +93,7 @@ async function SceneDetailContent({
 
   const scene = await getSceneForPerformer(performer.name, category, sceneId);
   if (!scene || sceneTitleSlug(scene.title) !== slug) notFound();
+  const role = await getCurrentRole();
 
   const scenePerformers = [
     scene.mainPerformer || performer.name,
@@ -113,6 +116,11 @@ async function SceneDetailContent({
       entry,
     ]),
   );
+  const editParams = new URLSearchParams({
+    performer: createPerformerSlug(performer.name),
+    category,
+    id: sceneId,
+  });
   const metadataValue = (label: string) =>
     displayValue(scene.metadata?.[label]);
   const leftMetadataLabels = ["Video Links", "Picture Sets", "Thumbnail URLs"];
@@ -155,9 +163,28 @@ async function SceneDetailContent({
 
   return (
     <main className="site-shell scene-detail-page">
-      <SceneDetailBack href={`/${categoryPaths[category]}/${performerSlug}`}>
+      <SceneScrollRestoration />
+      <div className="scene-detail__toolbar">
+        <SceneDetailBack href={`/${categoryPaths[category]}/${performerSlug}`}>
         <span aria-hidden="true">←</span> Back to {performer.name}&apos;s scenes
-      </SceneDetailBack>
+        </SceneDetailBack>
+        {role === "editor" ? (
+          <div className="scene-detail__actions">
+            <SceneReturnLink
+              className="scene-detail__action-button scene-detail__action-button--edit"
+              href={`/scenes/${slug}/edit?${editParams.toString()}`}
+            >
+              Edit Scene
+            </SceneReturnLink>
+            <DeleteSceneButton
+              sceneId={sceneId}
+              performerId={performer.id}
+              performerName={performer.name}
+              sceneTitle={scene.title}
+            />
+          </div>
+        ) : null}
+      </div>
 
       <article className="scene-detail">
         <header className="scene-detail__heading">

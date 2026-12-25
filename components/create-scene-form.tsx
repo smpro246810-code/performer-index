@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import DatePicker from "react-datepicker";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { startTransition, useActionState } from "react";
 import { Controller, useForm, type Control, type FieldErrors, type UseFormRegister } from "react-hook-form";
-import { createScene } from "@/app/actions/scenes";
+import { createScene, updateScene } from "@/app/actions/scenes";
 import { SearchableSelect } from "@/components/searchable-select";
-import { readSceneReturnPosition } from "@/components/scene-detail-back";
+import { readSceneReturnPosition, SceneDetailBack } from "@/components/scene-detail-back";
 import { sceneFormSections, type SceneFormField } from "@/lib/scene-form-fields";
 import { sceneFormSchema, type SceneFormValues } from "@/lib/scene-form-schema";
 
@@ -50,6 +49,7 @@ function FieldControl({
   distributors,
   studios,
   selectedDistributor,
+  selectedSite,
   onDistributorChange,
 }: {
   field: SceneFormField;
@@ -59,12 +59,21 @@ function FieldControl({
   distributors: readonly string[];
   studios: readonly string[];
   selectedDistributor: string;
+  selectedSite: string;
   onDistributorChange: (value: string) => void;
 }) {
   const id = `scene-${field.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-  const error = field.kind === "duration"
+  const formError = field.kind === "duration"
     ? errors.durationHours?.message ?? errors.durationMinutes?.message ?? errors.durationSeconds?.message
     : errors[field.name as keyof SceneFormValues]?.message;
+  const optionError = field.name === "studio" && selectedDistributor && !distributors.includes(selectedDistributor)
+    ? "This Network/Studio is no longer an available option. Select a current option."
+    : field.name === "site" && selectedSite && !studios.includes(selectedSite)
+      ? selectedDistributor
+        ? "This Site/Webserie is not mapped to the selected Network/Studio. Select a current option."
+        : "Select a Network/Studio with a mapped Site/Webserie."
+      : undefined;
+  const error = formError ?? optionError;
   const controlProps = {
     id,
     "aria-label": field.name,
@@ -223,27 +232,35 @@ const defaultValues: SceneFormValues = {
   femaleTagPartners: "",
 };
 
-export function CreateSceneForm({
+export function SceneForm({
   performerId,
   cancelHref,
   distributors,
   studiosByDistributor,
+  initialValues,
+  sceneId,
 }: {
   performerId: string;
   cancelHref: string;
   distributors: string[];
   studiosByDistributor: Record<string, string[]>;
+  initialValues?: Partial<SceneFormValues>;
+  sceneId?: string;
 }) {
-  const [state, formAction, pending] = useActionState(createScene, {});
+  const action = sceneId ? updateScene.bind(null, sceneId) : createScene;
+  const [state, formAction, pending] = useActionState(action, {});
   const { register, control, handleSubmit, setValue, watch, formState: { errors } } = useForm<SceneFormValues>({
     resolver: zodResolver(sceneFormSchema),
-    defaultValues: { ...defaultValues, performerId },
+    defaultValues: { ...defaultValues, ...initialValues, performerId },
     mode: "onBlur",
   });
   const selectedDistributor = watch("studio");
+  const selectedSite = watch("site");
   const studios = selectedDistributor ? studiosByDistributor[selectedDistributor] ?? [] : [];
 
   const submitValidForm = (values: SceneFormValues) => {
+    if (values.studio.trim() && !distributors.includes(values.studio.trim())) return;
+    if (values.site.trim() && !(studiosByDistributor[values.studio.trim()] ?? []).includes(values.site.trim())) return;
     const formData = new FormData();
     for (const [name, value] of Object.entries(values)) {
       if (Array.isArray(value)) value.forEach((item) => formData.append(name, item));
@@ -272,6 +289,7 @@ export function CreateSceneForm({
                   distributors={distributors}
                   studios={studios}
                   selectedDistributor={selectedDistributor}
+                  selectedSite={selectedSite}
                   onDistributorChange={() => setValue("site", "", { shouldValidate: true })}
                 />
               ))}
@@ -281,9 +299,9 @@ export function CreateSceneForm({
       </div>
       {state.error ? <p className="performer-form__error" role="alert">{state.error}</p> : null}
       <div className="performer-form__actions">
-        <Link className="performer-form__cancel" href={cancelHref}>Cancel</Link>
+        <SceneDetailBack className="performer-form__cancel" href={cancelHref}>Cancel</SceneDetailBack>
         <button className="performer-form__save" type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Create scene"}
+          {pending ? "Saving…" : sceneId ? "Update Scene" : "Create scene"}
         </button>
       </div>
     </form>

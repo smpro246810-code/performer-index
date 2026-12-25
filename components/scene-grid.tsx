@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
   SceneCardLink,
-  SceneCreateLink,
+  SceneReturnLink,
   SceneScrollRestoration,
 } from "@/components/scene-detail-back";
 import { SceneFiltersBar, ScenePageJump } from "@/components/scene-filters-bar";
@@ -232,12 +232,12 @@ export function SceneGrid({
             {result.total === 1 ? "scene" : "scenes"}
           </span>
           {canCreate ? (
-            <SceneCreateLink
+            <SceneReturnLink
               className="filter-submit scene-create-link"
               href={`/scenes/new?performerId=${encodeURIComponent(performerId ?? "")}`}
             >
               Create Scene
-            </SceneCreateLink>
+            </SceneReturnLink>
           ) : null}
         </div>
       </div>

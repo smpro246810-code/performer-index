@@ -7,6 +7,9 @@
   --muted: #78817b;
   --line: #e5e5de;
   --forest: #173c34;
+  --forest-hover: #24564b;
+  --danger: #a44c36;
+  --danger-hover: #823727;
   --lime: #d7ed9f;
   --paper: #fffefa;
 }
@@ -324,9 +327,10 @@ select {
 
 .performer-edit-link {
   align-items: center;
-  border: 1px solid rgb(255 255 255 / 38%);
+  background: #fff;
+  border: 1px solid #fff;
   border-radius: 4px;
-  color: #fff;
+  color: var(--forest);
   display: inline-flex;
   flex: 0 0 auto;
   font-size: 11px;
@@ -342,8 +346,8 @@ select {
 
 .performer-edit-link:hover,
 .performer-edit-link:focus-visible {
-  background: #f6f7f2;
-  border-color: #f6f7f2;
+  background: #edf0e7;
+  border-color: #edf0e7;
   color: var(--forest);
 }
 
@@ -361,10 +365,10 @@ select {
 }
 
 .performer-delete-link {
-  background: transparent;
-  border: 1px solid rgb(255 255 255 / 38%);
+  background: var(--danger);
+  border: 1px solid var(--danger);
   border-radius: 4px;
-  color: #f4c5bc;
+  color: #fff;
   cursor: pointer;
   font: inherit;
   font-size: 11px;
@@ -379,9 +383,9 @@ select {
 
 .performer-delete-link:hover,
 .performer-delete-link:focus-visible {
-  background: #f3d9d4;
-  border-color: #f3d9d4;
-  color: #7d2b22;
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+  color: #fff;
 }
 
 .performer-delete-link:focus-visible {
@@ -435,7 +439,7 @@ select {
 }
 
 .performer-delete-dialog__eyebrow {
-  color: #a44c36;
+  color: var(--danger);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -499,14 +503,14 @@ select {
 }
 
 .performer-delete-dialog__confirm {
-  background: #a33d31;
-  border: 1px solid #a33d31;
+  background: var(--danger);
+  border: 1px solid var(--danger);
   color: #fff;
 }
 
 .performer-delete-dialog__confirm:hover {
-  background: #862d25;
-  border-color: #862d25;
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
 }
 
 .performer-delete-dialog__cancel:disabled,
@@ -2950,6 +2954,66 @@ select {
   display: inline-flex;
   gap: 7px;
   margin-top: 28px;
+}
+
+.scene-detail__toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.scene-detail__actions {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.scene-detail__action-button {
+  align-items: center;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  height: 39px;
+  justify-content: center;
+  min-width: 112px;
+  padding: 0 15px;
+  text-decoration: none;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.scene-detail__action-button--edit {
+  background: var(--forest);
+  border: 1px solid var(--forest);
+  color: white;
+}
+
+.scene-detail__action-button--edit:hover {
+  background: var(--forest-hover);
+  border-color: var(--forest-hover);
+}
+
+.scene-detail__action-button--delete {
+  background: var(--danger);
+  border: 1px solid var(--danger);
+  color: #fff;
+}
+
+.scene-detail__action-button--delete:hover {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+}
+
+.scene-detail__action-button:focus-visible {
+  outline: 2px solid #9bab8e;
+  outline-offset: 2px;
 }
 
 .scene-detail {

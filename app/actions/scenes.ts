@@ -5,9 +5,10 @@ import { redirect } from "next/navigation";
 import { requireEditor } from "@/lib/auth/roles";
 import { performerSlug, getPerformerById } from "@/lib/performers";
 import { sceneFormFieldNames } from "@/lib/scene-form-fields";
-import { sceneFormSchema } from "@/lib/scene-form-schema";
+import { sceneFormSchema, type SceneFormValues } from "@/lib/scene-form-schema";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
+import { sceneTitleSlug } from "@/lib/scenes";
 
 export type CreateSceneState = { error?: string };
 
@@ -15,24 +16,49 @@ function lines(value: string) {
   return [...new Set(value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean))];
 }
 
+function durationSeconds(values: SceneFormValues) {
+  const durationValues = [values.durationHours, values.durationMinutes, values.durationSeconds];
+  return durationValues.some((value) => value.trim())
+    ? Number(values.durationHours || 0) * 3600 + Number(values.durationMinutes || 0) * 60 + Number(values.durationSeconds || 0)
+    : null;
+}
+
+function sceneValuesFromForm(values: SceneFormValues): Database["public"]["Tables"]["Scenes"]["Insert"] {
+  return {
+    Name: values.title.trim(),
+    Title: values.title.trim(),
+    "Release Date": values.releaseDate.trim() || null,
+    Duration: durationSeconds(values),
+    "Network/Studio": values.studio.trim() || null,
+    "Site/Webserie": values.site.trim() || null,
+    "Thumbnail URLs": lines(values.thumbnailUrls),
+    "Video Stills URLs": lines(values.videoStillUrls),
+    "Picture Sets": lines(values.pictureSets),
+    "Source URL": values.sourceUrl.trim() || null,
+    "Video Links": lines(values.videoLinks),
+    "Data18/IAFD URL": lines(values.data18Urls),
+    "Is VR Video?": values.isVrVideo === "true" ? true : values.isVrVideo === "false" ? false : null,
+    "TeleSave?": values.teleSave === "true" ? true : values.teleSave === "false" ? false : null,
+    "Male Tag Partners": lines(values.maleTagPartners),
+    "Female Tag Partners": lines(values.femaleTagPartners),
+  };
+}
+
+function sceneValuesFromFormData(formData: FormData) {
+  return sceneFormSchema.safeParse({
+    performerId: formData.get("performerId"),
+    ...Object.fromEntries(sceneFormFieldNames.map((key) => [key, formData.get(key) ?? ""])),
+  });
+}
+
 export async function createScene(
   _previousState: CreateSceneState,
   formData: FormData,
 ): Promise<CreateSceneState> {
   await requireEditor();
-  const parsed = sceneFormSchema.safeParse({
-    performerId: formData.get("performerId"),
-    ...Object.fromEntries(sceneFormFieldNames.map((key) => [
-      key,
-      formData.get(key) ?? "",
-    ])),
-  });
+  const parsed = sceneValuesFromFormData(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Review the scene fields and try again." };
   const values = parsed.data;
-  const durationValues = [values.durationHours, values.durationMinutes, values.durationSeconds];
-  const duration = durationValues.some((value) => value.trim())
-    ? Number(values.durationHours || 0) * 3600 + Number(values.durationMinutes || 0) * 60 + Number(values.durationSeconds || 0)
-    : null;
 
   const mainPerformer = await getPerformerById(values.performerId);
   if (!mainPerformer) return { error: "The selected performer could not be found." };
@@ -64,24 +90,7 @@ export async function createScene(
   if (performerError) return { error: `Could not validate performers: ${performerError.message}` };
   if ((performers?.length ?? 0) !== performerIds.length) return { error: "One or more selected performers could not be found." };
 
-  const sceneValues: Database["public"]["Tables"]["Scenes"]["Insert"] = {
-    Name: values.title.trim(),
-    Title: values.title.trim(),
-    "Release Date": values.releaseDate.trim() || null,
-    Duration: duration,
-    "Network/Studio": values.studio.trim() || null,
-    "Site/Webserie": values.site.trim() || null,
-    "Thumbnail URLs": lines(values.thumbnailUrls),
-    "Video Stills URLs": lines(values.videoStillUrls),
-    "Picture Sets": lines(values.pictureSets),
-    "Source URL": values.sourceUrl.trim() || null,
-    "Video Links": lines(values.videoLinks),
-    "Data18/IAFD URL": lines(values.data18Urls),
-    "Is VR Video?": values.isVrVideo === "true" ? true : values.isVrVideo === "false" ? false : null,
-    "TeleSave?": values.teleSave === "true" ? true : values.teleSave === "false" ? false : null,
-    "Male Tag Partners": lines(values.maleTagPartners),
-    "Female Tag Partners": lines(values.femaleTagPartners),
-  };
+  const sceneValues = sceneValuesFromForm(values);
   const { data: scene, error } = await supabase.from("Scenes").insert(sceneValues).select("id").single();
   if (error || !scene) return { error: `Could not save scene: ${error?.message ?? "Unknown database error."}` };
 
@@ -108,5 +117,134 @@ export async function createScene(
     }
   }
   revalidatePath(profilePath);
+  redirect(returnHref);
+}
+
+export async function updateScene(
+  sceneId: string,
+  _previousState: CreateSceneState,
+  formData: FormData,
+): Promise<CreateSceneState> {
+  await requireEditor();
+  const parsed = sceneValuesFromFormData(formData);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Review the form fields and try again." };
+  const values = parsed.data;
+  const mainPerformer = await getPerformerById(values.performerId);
+  if (!mainPerformer) return { error: "The selected performer could not be found." };
+
+  const supabase = await createClient();
+  const { data: currentScene, error: sceneReadError } = await supabase
+    .from("Scenes")
+    .select("*")
+    .eq("id", sceneId)
+    .maybeSingle();
+  if (sceneReadError) return { error: `Could not load the scene to update: ${sceneReadError.message}` };
+  if (!currentScene) return { error: "This scene could not be found. It may have been deleted." };
+
+  const { data: performerLink, error: linkReadError } = await supabase
+    .from("ScenePerformers")
+    .select("scene_id")
+    .eq("scene_id", sceneId)
+    .eq("performer_id", values.performerId)
+    .maybeSingle();
+  if (linkReadError) return { error: `Could not verify the scene performer: ${linkReadError.message}` };
+  if (!performerLink) return { error: "This scene is not linked to the selected performer." };
+
+  if (values.studio.trim()) {
+    const { data: distributor, error } = await supabase
+      .from("Distributor Options")
+      .select("ID")
+      .eq("Distributor", values.studio.trim())
+      .limit(1)
+      .maybeSingle();
+    if (error) return { error: `Could not validate Network/Studio: ${error.message}` };
+    if (!distributor) return { error: "Choose a Network/Studio from the available options." };
+  }
+  if (values.site.trim()) {
+    if (!values.studio.trim()) return { error: "Choose a Network/Studio before choosing a Site/Webserie." };
+    const { data: studio, error } = await supabase
+      .from("Network Studio Options")
+      .select("ID")
+      .eq("Distributor", values.studio.trim())
+      .eq("Studio", values.site.trim())
+      .limit(1)
+      .maybeSingle();
+    if (error) return { error: `Could not validate Site/Webserie: ${error.message}` };
+    if (!studio) return { error: "Choose a Site/Webserie mapped to the selected Network/Studio." };
+  }
+
+  const { data: updatedScene, error: updateError } = await supabase
+    .from("Scenes")
+    .update(sceneValuesFromForm(values))
+    .eq("id", sceneId)
+    .select("id")
+    .maybeSingle();
+  if (updateError) return { error: `Could not update scene: ${updateError.message}` };
+  if (!updatedScene) return { error: "This scene could not be updated. It may have been deleted." };
+
+  const categoryPath = { pornstars: "pornstar", "of-models": "model", celebrities: "celeb" }[mainPerformer.category];
+  const profilePath = `/${categoryPath}/${performerSlug(mainPerformer.name)}`;
+  const detailPath = `/scenes/${sceneTitleSlug(values.title)}?performer=${encodeURIComponent(performerSlug(mainPerformer.name))}&category=${encodeURIComponent(mainPerformer.category)}&id=${encodeURIComponent(sceneId)}`;
+  revalidatePath(profilePath);
+  revalidatePath(`/scenes/${sceneTitleSlug(currentScene.Title || currentScene.Name)}`);
+  revalidatePath(`/scenes/${sceneTitleSlug(values.title)}`);
+  redirect(detailPath);
+}
+
+export type DeleteSceneState = { error?: string };
+
+export async function deleteScene(
+  sceneId: string,
+  performerId: string,
+  _previousState: DeleteSceneState,
+  formData: FormData,
+): Promise<DeleteSceneState> {
+  await requireEditor();
+  const mainPerformer = await getPerformerById(performerId);
+  if (!mainPerformer) return { error: "The selected performer could not be found." };
+
+  const supabase = await createClient();
+  const { data: currentScene, error: readError } = await supabase
+    .from("Scenes")
+    .select("id, Title, Name")
+    .eq("id", sceneId)
+    .maybeSingle();
+  if (readError) return { error: `Could not load the scene to delete: ${readError.message}` };
+  if (!currentScene) return { error: "This scene could not be found. It may already have been deleted." };
+
+  const { data: performerLink, error: linkError } = await supabase
+    .from("ScenePerformers")
+    .select("scene_id")
+    .eq("scene_id", sceneId)
+    .eq("performer_id", performerId)
+    .maybeSingle();
+  if (linkError) return { error: `Could not verify the scene performer: ${linkError.message}` };
+  if (!performerLink) return { error: "This scene is not linked to the selected performer." };
+
+  const { data: deletedScene, error: deleteError } = await supabase
+    .from("Scenes")
+    .delete()
+    .eq("id", sceneId)
+    .select("id")
+    .maybeSingle();
+  if (deleteError) return { error: `Could not delete scene: ${deleteError.message}` };
+  if (!deletedScene) return { error: "This scene could not be deleted. It may already have been removed." };
+
+  const categoryPath = { pornstars: "pornstar", "of-models": "model", celebrities: "celeb" }[mainPerformer.category];
+  const profilePath = `/${categoryPath}/${performerSlug(mainPerformer.name)}`;
+  const requestedReturn = formData.get("returnTo");
+  let returnHref = `${profilePath}#scenes`;
+  if (typeof requestedReturn === "string" && requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")) {
+    try {
+      const candidate = new URL(requestedReturn, "https://profile-viewer.local");
+      if (candidate.origin === "https://profile-viewer.local" && candidate.pathname === profilePath) {
+        returnHref = `${candidate.pathname}${candidate.search}${candidate.hash}`;
+      }
+    } catch {
+      // Keep the performer scenes fallback for malformed return URLs.
+    }
+  }
+  revalidatePath(profilePath);
+  revalidatePath(`/scenes/${sceneTitleSlug(currentScene.Title || currentScene.Name)}`);
   redirect(returnHref);
 }

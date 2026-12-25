@@ -53,7 +53,7 @@ export function DeletePerformerButton({
           setOpen(true);
         }}
       >
-        Delete profile
+        Delete Profile
       </button>
       {open ? (
         <div
@@ -75,15 +75,18 @@ export function DeletePerformerButton({
               className="performer-delete-dialog__message"
               id="delete-performer-message"
             >
-              This permanently deletes the performer profile and its scene links.
-              The scene records themselves will remain.
+              This permanently deletes the performer profile and its scene
+              links. The scene records themselves will remain.
             </p>
             {state.error ? (
               <p className="performer-delete-dialog__error" role="alert">
                 {state.error}
               </p>
             ) : null}
-            <form action={formAction} className="performer-delete-dialog__actions">
+            <form
+              action={formAction}
+              className="performer-delete-dialog__actions"
+            >
               <button
                 className="performer-delete-dialog__cancel"
                 disabled={pending}

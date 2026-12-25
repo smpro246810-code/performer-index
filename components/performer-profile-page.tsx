@@ -223,8 +223,11 @@ async function PerformerContent({
             <h1>{performer.name}</h1>
             {role === "editor" ? (
               <div className="performer-profile-actions">
-                <Link className="performer-edit-link" href={`/performers/${performer.id}/edit`}>
-                  Edit profile
+                <Link
+                  className="performer-edit-link"
+                  href={`/performers/${performer.id}/edit`}
+                >
+                  Edit Profile
                 </Link>
                 <DeletePerformerButton
                   performerId={performer.id}

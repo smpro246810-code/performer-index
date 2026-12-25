@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { CreateSceneForm } from "@/components/create-scene-form";
+import { SceneForm } from "@/components/create-scene-form";
 import { requireEditor } from "@/lib/auth/roles";
 import { getPerformerById, performerSlug } from "@/lib/performers";
 import { getSceneDropdownOptions } from "@/lib/scene-options";
@@ -36,7 +36,7 @@ export default async function NewScenePage({
         <h1>Create scene</h1>
         <p>Enter the scene details below. {performer.name} will be linked as the main performer automatically.</p>
       </header>
-      <CreateSceneForm
+      <SceneForm
         performerId={performer.id}
         cancelHref={`${profilePath}#scenes`}
         distributors={sceneOptions.distributors}

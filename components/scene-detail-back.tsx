@@ -105,7 +105,7 @@ export function SceneDetailBack({
   );
 }
 
-export function SceneCreateLink({
+export function SceneReturnLink({
   href,
   className,
   children,
@@ -146,7 +146,20 @@ export function SceneScrollRestoration() {
     if (!savedPosition) return;
 
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (savedPosition.href !== currentUrl) return;
+    let sameScene = false;
+    try {
+      const savedUrl = new URL(savedPosition.href, window.location.origin);
+      const activeUrl = new URL(currentUrl, window.location.origin);
+      sameScene = savedUrl.pathname.startsWith("/scenes/") &&
+        activeUrl.pathname.startsWith("/scenes/") &&
+        Boolean(savedUrl.searchParams.get("id")) &&
+        savedUrl.searchParams.get("id") === activeUrl.searchParams.get("id") &&
+        savedUrl.searchParams.get("performer") === activeUrl.searchParams.get("performer") &&
+        savedUrl.searchParams.get("category") === activeUrl.searchParams.get("category");
+    } catch {
+      // Ignore malformed stored URLs and retain the normal exact URL check.
+    }
+    if (savedPosition.href !== currentUrl && !sameScene) return;
 
     sessionStorage.removeItem(sceneReturnStorageKey);
     window.scrollTo(0, savedPosition.scrollY);
