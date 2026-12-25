@@ -68,11 +68,34 @@ function durationSeconds(values: SceneFormValues) {
     : null;
 }
 
+function teleLabelFromForm(values: SceneFormValues, mainPerformerName: string) {
+  const clean = (value: string) => value.replace(/\s*\{\d+\}/g, "").trim();
+  const performers = [mainPerformerName, ...lines(values.femaleTagPartners)]
+    .map(clean)
+    .filter(Boolean);
+  const uniquePerformers = [
+    ...new Map(
+      performers.map((name) => [name.normalize("NFKC").toLocaleLowerCase(), name]),
+    ).values(),
+  ];
+  const performerPart = uniquePerformers.join(" & ");
+  const networkAndSite = [values.studio, values.site]
+    .map(clean)
+    .filter(Boolean)
+    .join(" - ");
+  const networkPart = networkAndSite ? ` (# ${networkAndSite})` : "";
+  const title = clean(values.title);
+  const titlePart = title ? ` (~ ${title})` : "";
+
+  return `${performerPart}${networkPart}${titlePart}`;
+}
+
 function sceneValuesFromForm(
   values: SceneFormValues,
+  mainPerformerName: string,
 ): Database["public"]["Tables"]["Scenes"]["Insert"] {
   return {
-    Name: values.title.trim(),
+    Name: mainPerformerName.trim(),
     Title: values.title.trim(),
     "Release Date": values.releaseDate.trim() || null,
     Duration: durationSeconds(values),
@@ -84,6 +107,7 @@ function sceneValuesFromForm(
     "Source URL": values.sourceUrl.trim() || null,
     "Video Links": lines(values.videoLinks),
     "Data18/IAFD URL": lines(values.data18Urls),
+    TeleLabel: teleLabelFromForm(values, mainPerformerName) || null,
     "Is VR Video?":
       values.isVrVideo === "true"
         ? true
@@ -99,6 +123,37 @@ function sceneValuesFromForm(
     "Male Tag Partners": lines(values.maleTagPartners),
     "Female Tag Partners": lines(values.femaleTagPartners),
   };
+}
+
+async function ensureSceneIdentity(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  sceneId: string,
+  performerName: string,
+  title: string,
+) {
+  const expectedName = performerName.trim();
+  const expectedTitle = title.trim();
+  const { data: scene, error } = await supabase
+    .from("Scenes")
+    .select("Name, Title")
+    .eq("id", sceneId)
+    .maybeSingle();
+  if (error) return { error: `Could not verify saved scene name and title: ${error.message}` };
+  if (!scene) return { error: "The saved scene could not be found." };
+  if (scene.Name === expectedName && scene.Title === expectedTitle) return {};
+
+  const { data: correctedScene, error: correctionError } = await supabase
+    .from("Scenes")
+    .update({ Name: expectedName, Title: expectedTitle })
+    .eq("id", sceneId)
+    .select("Name, Title")
+    .maybeSingle();
+  if (correctionError)
+    return { error: `Could not correct saved scene name and title: ${correctionError.message}` };
+  if (!correctedScene || correctedScene.Name !== expectedName || correctedScene.Title !== expectedTitle)
+    return { error: "The database did not save the main performer name and scene title in their expected columns." };
+
+  return {};
 }
 
 function sceneValuesFromFormData(formData: FormData) {
@@ -187,7 +242,13 @@ export async function createScene(
   if ((performers?.length ?? 0) !== performerIds.length)
     return { error: "One or more selected performers could not be found." };
 
-  const sceneValues = sceneValuesFromForm(values);
+  const selectedMainPerformer = performers?.find(
+    (performer) => performer.id === values.performerId,
+  );
+  if (!selectedMainPerformer)
+    return { error: "The selected main performer could not be found." };
+
+  const sceneValues = sceneValuesFromForm(values, selectedMainPerformer.Name);
   const { data: scene, error } = await supabase
     .from("Scenes")
     .insert(sceneValues)
@@ -197,6 +258,17 @@ export async function createScene(
     return {
       error: `Could not save scene: ${error?.message ?? "Unknown database error."}`,
     };
+
+  const identityResult = await ensureSceneIdentity(
+    supabase,
+    scene.id,
+    selectedMainPerformer.Name,
+    values.title,
+  );
+  if (identityResult.error) {
+    await supabase.from("Scenes").delete().eq("id", scene.id);
+    return { error: identityResult.error };
+  }
 
   const { error: linkError } = await supabase.from("ScenePerformers").insert(
     performerIds.map((performer_id) => ({
@@ -333,7 +405,7 @@ export async function updateScene(
 
   const { data: updatedScene, error: updateError } = await supabase
     .from("Scenes")
-    .update(sceneValuesFromForm(values))
+    .update(sceneValuesFromForm(values, mainPerformer.name))
     .eq("id", sceneId)
     .select("id")
     .maybeSingle();
@@ -343,6 +415,14 @@ export async function updateScene(
     return {
       error: "This scene could not be updated. It may have been deleted.",
     };
+
+  const identityResult = await ensureSceneIdentity(
+    supabase,
+    sceneId,
+    mainPerformer.name,
+    values.title,
+  );
+  if (identityResult.error) return { error: identityResult.error };
 
   const categoryPath = {
     pornstars: "pornstar",

@@ -8,6 +8,7 @@ import {
   SceneScrollRestoration,
 } from "@/components/scene-detail-back";
 import { DeleteSceneButton } from "@/components/delete-scene-button";
+import { CopyToClipboardButton } from "@/components/copy-to-clipboard-button";
 import { SceneDetailSkeleton } from "@/components/scene-detail-skeleton";
 import { SceneThumbnail } from "@/components/scene-thumbnail";
 import { SceneVideoStills } from "@/components/scene-video-stills";
@@ -59,6 +60,20 @@ function formatReleaseDate(value: string): string {
   }).format(date);
 }
 
+function formatDuration(value: unknown): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "";
+  const totalSeconds = Math.max(0, Math.floor(value));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const parts = [
+    hours ? `${hours} hr` : "",
+    minutes ? `${minutes} min` : "",
+    seconds ? `${seconds} sec` : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : "0 sec";
+}
+
 const categoryPaths: Record<Category, string> = {
   pornstars: "pornstar",
   "of-models": "model",
@@ -97,6 +112,7 @@ async function SceneDetailContent({
 
   const scene = await getSceneForPerformer(performer.name, category, sceneId);
   if (!scene || sceneTitleSlug(scene.title) !== slug) notFound();
+  const detailDuration = formatDuration(scene.metadata?.Duration);
   const role = await getCurrentRole();
 
   const scenePerformers = [
@@ -126,6 +142,7 @@ async function SceneDetailContent({
   });
   const metadataValue = (label: string) =>
     displayValue(scene.metadata?.[label]);
+  const teleLabel = metadataValue("TeleLabel");
   const leftMetadataLabels = ["Video Links", "Picture Sets", "Thumbnail URLs"];
   const rightMetadataLabels = [
     "Source URL",
@@ -224,21 +241,41 @@ async function SceneDetailContent({
               title={scene.title}
               performerName={performer.name}
             />
+            {scene.isVrVideo ? (
+              <span className="scene-card__vr-badge" aria-label="VR Video">
+                VR
+              </span>
+            ) : null}
+            {scene.teleSave ? (
+              <span
+                className="scene-card__telegram-badge"
+                aria-label="Saved in Telegram"
+                title="Saved in Telegram"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="12" fill="#2aabee" />
+                  <path
+                    d="m20.6 5.2-2.7 13c-.2.9-.8 1.1-1.5.7l-4.2-3.1-2 1.9c-.2.2-.4.4-.8.4l.3-4.3 7.9-7.1c.3-.3-.1-.5-.5-.2L7.3 12.8l-4.1-1.3c-.9-.3-.9-.9.2-1.3L19 4.6c.8-.3 1.4.2 1.2.6Z"
+                    fill="white"
+                  />
+                </svg>
+              </span>
+            ) : null}
           </div>
           <div className="scene-detail__below">
-            {scene.duration ||
+            {detailDuration ||
             scene.releaseDate ||
             scene.studio ||
             scene.site ? (
               <div className="scene-detail__facts">
-                {scene.duration ? (
+                {detailDuration ? (
                   <span className="scene-detail__fact">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <circle cx="12" cy="12" r="9" />
                       <path d="M12 7v5l3.5 2" />
                     </svg>
                     <span className="scene-detail__fact-copy">
-                      {scene.duration}
+                      {detailDuration}
                     </span>
                   </span>
                 ) : null}
@@ -301,7 +338,10 @@ async function SceneDetailContent({
             </div>
             <div className="scene-detail__metadata-row scene-detail__metadata-row--full">
               <dt>TeleLabel</dt>
-              <dd>{metadataValue("TeleLabel") || "—"}</dd>
+              <dd className="scene-detail__telelabel-value">
+                <span>{teleLabel || "—"}</span>
+                {teleLabel ? <CopyToClipboardButton value={teleLabel} /> : null}
+              </dd>
             </div>
           </dl>
         </section>

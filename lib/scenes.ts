@@ -12,6 +12,8 @@ export type Scene = {
   data18Url: string;
   videoUrl: string;
   duration: string;
+  isVrVideo: boolean;
+  teleSave: boolean;
   releaseDate: string;
   studio: string;
   site: string;
@@ -95,6 +97,8 @@ function toScene(
     data18Url: values(row["Data18/IAFD URL"]).join("\n"),
     videoUrl: values(row["Video Links"])[0] ?? row["Source URL"] ?? "",
     duration: durationLabel(row.Duration),
+    isVrVideo: row["Is VR Video?"] === true,
+    teleSave: row["TeleSave?"] === true,
     releaseDate: row["Release Date"] ?? "",
     studio: row["Network/Studio"] ?? "",
     site: row["Site/Webserie"] ?? "",

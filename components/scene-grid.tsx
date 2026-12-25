@@ -94,6 +94,26 @@ function SceneCard({
           performerName={performerName}
           stopLinkNavigation
         />
+        {scene.isVrVideo ? (
+          <span className="scene-card__vr-badge" aria-label="VR Video">
+            VR
+          </span>
+        ) : null}
+        {scene.teleSave ? (
+          <span
+            className="scene-card__telegram-badge"
+            aria-label="Saved in Telegram"
+            title="Saved in Telegram"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="12" fill="#2aabee" />
+              <path
+                d="m20.6 5.2-2.7 13c-.2.9-.8 1.1-1.5.7l-4.2-3.1-2 1.9c-.2.2-.4.4-.8.4l.3-4.3 7.9-7.1c.3-.3-.1-.5-.5-.2L7.3 12.8l-4.1-1.3c-.9-.3-.9-.9.2-1.3L19 4.6c.8-.3 1.4.2 1.2.6Z"
+                fill="white"
+              />
+            </svg>
+          </span>
+        ) : null}
         {scene.duration ? (
           <span className="scene-card__duration">{scene.duration}</span>
         ) : null}

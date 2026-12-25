@@ -73,7 +73,6 @@ type SceneRow = {
   created_at: string;
   updated_at: string;
   Name: string;
-  "Data18 Scene Id": number | null;
   "Release Date": string | null;
   Duration: number | null;
   "Female Tag Partners": string[] | null;

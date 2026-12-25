@@ -70,7 +70,6 @@ create table if not exists public."Scenes" (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   "Name" text not null,
-  "Data18 Scene Id" integer null,
   "Release Date" date null,
   "Duration" integer null,
   "Female Tag Partners" text[] null,
