@@ -34,8 +34,7 @@ function getSections(kind: FormKind): SkeletonSection[] {
     title: section.title,
     fields: section.fields.map((field) => ({
       kind:
-        field.kind === "array" ||
-        (field.kind === "options" && field.multiple)
+        field.kind === "array" || (field.kind === "options" && field.multiple)
           ? "multiline"
           : "single",
     })),
@@ -98,7 +97,10 @@ export function FormPageSkeleton({
       aria-label={`${title} form loading`}
     >
       <header className={headingClass}>
-        <span className={`${backClass} form-page-skeleton__back`} aria-hidden="true" />
+        <span
+          className={`${backClass} form-page-skeleton__back`}
+          aria-hidden="true"
+        />
         <h1 aria-hidden="true" className="form-page-skeleton__title" />
         <span className="form-page-skeleton__helper" aria-hidden="true" />
       </header>

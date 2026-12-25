@@ -2368,6 +2368,16 @@ select {
 }
 
 @media (max-width: 560px) {
+  .form-page-skeleton__layout--profile .performer-form__grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .form-page-skeleton__layout--profile .performer-form__body-row {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+    overflow-x: visible;
+  }
+
   .form-page-skeleton__layout--scene .performer-form__grid {
     grid-template-columns: 1fr !important;
   }
