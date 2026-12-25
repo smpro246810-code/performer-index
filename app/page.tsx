@@ -908,7 +908,7 @@ async function HeaderActions() {
     <>
       {role === "editor" ? (
         <Link className="create-performer-link" href="/performers/new">
-          Create performer
+          Create Profile
         </Link>
       ) : null}
       <form action={signOut}>

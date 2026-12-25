@@ -2098,6 +2098,14 @@ select {
 .directory-fallback__button,
 .profile-skeleton__line,
 .profile-skeleton__image,
+.form-page-skeleton__back,
+.form-page-skeleton__title,
+.form-page-skeleton__helper,
+.form-page-skeleton__section-title,
+.form-page-skeleton__label,
+.form-page-skeleton__control,
+.form-page-skeleton__duration span,
+.form-page-skeleton__actions span,
 .scene-skeleton__topline,
 .scene-skeleton__image,
 .scene-skeleton__title,
@@ -2227,6 +2235,142 @@ select {
 .profile-skeleton__line--short {
   height: 7px;
   width: 43%;
+}
+
+.form-page-skeleton__back {
+  height: 12px;
+  margin-bottom: 12px;
+  width: 118px;
+}
+
+.form-page-skeleton__title {
+  border-radius: 4px;
+  height: clamp(30px, 4vw, 42px);
+  margin: 0;
+  width: min(300px, 68vw);
+}
+
+.scene-create-heading .form-page-skeleton__back {
+  margin-bottom: 22px;
+}
+
+.form-page-skeleton__helper {
+  display: block;
+  height: 11px;
+  margin-top: 9px;
+  max-width: 620px;
+  width: min(100%, 370px);
+}
+
+.form-page-skeleton__layout {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  margin: 0 auto;
+}
+
+.form-page-skeleton__layout--profile {
+  max-width: 1320px;
+}
+
+.form-page-skeleton__layout--scene {
+  max-width: 960px;
+}
+
+.form-page-skeleton__section-title {
+  display: block;
+  height: 12px;
+  margin: 0 5px 8px;
+  width: 112px;
+}
+
+.form-page-skeleton__field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.form-page-skeleton__label {
+  height: 8px;
+  width: 38%;
+}
+
+.form-page-skeleton__control {
+  background: #fff;
+  border: 1px solid #dfe2da;
+  border-radius: 4px;
+  display: block;
+  height: 34px;
+  width: 100%;
+}
+
+.form-page-skeleton__control--multiline {
+  height: 62px;
+}
+
+.form-page-skeleton__duration {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-page-skeleton__duration span {
+  background: #fff;
+  border: 1px solid #dfe2da;
+  border-radius: 4px;
+  display: block;
+  height: 34px;
+}
+
+.form-page-skeleton__layout--scene
+  .performer-form__section--scene-details
+  .performer-form__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-page-skeleton__layout--scene
+  .performer-form__section:is(
+    .performer-form__section--media-sources,
+    .performer-form__section--references,
+    .performer-form__section--video-flags
+  )
+  .performer-form__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-page-skeleton__field--wide {
+  grid-column: 1 / -1;
+}
+
+.form-page-skeleton__actions {
+  align-items: center;
+  display: flex;
+  gap: 17px;
+  justify-content: flex-end;
+  margin: 0 auto;
+  max-width: 1320px;
+  padding-top: 20px;
+}
+
+.form-page-skeleton__actions span {
+  height: 36px;
+  width: 76px;
+}
+
+.form-page-skeleton__actions span:last-child {
+  background: #dce2d8;
+  width: 118px;
+}
+
+.form-page-skeleton__layout--scene + .form-page-skeleton__actions {
+  max-width: 960px;
+}
+
+@media (max-width: 560px) {
+  .form-page-skeleton__layout--scene .performer-form__grid {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 @keyframes skeleton-pulse {
@@ -4191,6 +4335,14 @@ select {
   .directory-fallback__line,
   .profile-skeleton__line,
   .profile-skeleton__image,
+  .form-page-skeleton__back,
+  .form-page-skeleton__title,
+  .form-page-skeleton__helper,
+  .form-page-skeleton__section-title,
+  .form-page-skeleton__label,
+  .form-page-skeleton__control,
+  .form-page-skeleton__duration span,
+  .form-page-skeleton__actions span,
   .scene-skeleton__topline,
   .scene-skeleton__image,
   .scene-skeleton__title,

@@ -416,7 +416,7 @@ export function SceneForm({
           type="submit"
           disabled={pending}
         >
-          {pending ? "Saving…" : sceneId ? "Update Scene" : "Create scene"}
+          {pending ? "Saving…" : sceneId ? "Update Scene" : "Create Scene"}
         </button>
       </div>
     </form>

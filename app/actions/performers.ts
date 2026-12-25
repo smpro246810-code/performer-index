@@ -93,7 +93,7 @@ export async function createPerformer(
     .insert(
       result.values as Database["public"]["Tables"]["Performers"]["Insert"],
     );
-  if (error) return { error: `Could not save performer: ${error.message}` };
+  if (error) return { error: `Could not save profile: ${error.message}` };
 
   revalidatePath("/");
   redirect("/");
@@ -115,7 +115,7 @@ export async function updatePerformer(
       result.values as Database["public"]["Tables"]["Performers"]["Update"],
     )
     .eq("id", id);
-  if (error) return { error: `Could not update performer: ${error.message}` };
+  if (error) return { error: `Could not update profile: ${error.message}` };
 
   revalidatePath("/");
   revalidatePath(`/performers/${id}`);

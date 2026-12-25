@@ -1,18 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { CreatePerformerForm } from "@/components/create-performer-form";
+import { FormPageSkeleton } from "@/components/form-page-skeleton";
 import { getPerformerCustomOptions } from "@/lib/custom-options";
 import { requireEditor } from "@/lib/auth/roles";
 
 export default function NewPerformerPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="site-shell performer-create-page">
-          <p role="status">Loading performer form…</p>
-        </main>
-      }
-    >
+    <Suspense fallback={<FormPageSkeleton kind="profile" action="create" />}>
       <NewPerformerContent />
     </Suspense>
   );
@@ -29,7 +24,7 @@ async function NewPerformerContent() {
           ← Back to profiles
         </Link>
         {/* <p className="eyebrow eyebrow--muted">ADMIN WORKSPACE</p> */}
-        <h1>Create performer</h1>
+        <h1>Create Profile</h1>
         <p>
           Only the Name and Category are Mandatory; the remaining fields can be
           filled in later.

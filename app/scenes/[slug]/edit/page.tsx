@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { SceneDetailBack } from "@/components/scene-detail-back";
 import { SceneForm } from "@/components/create-scene-form";
+import { FormPageSkeleton } from "@/components/form-page-skeleton";
 import { requireEditor } from "@/lib/auth/roles";
 import {
   getPerformerBySlug,
@@ -33,13 +34,7 @@ export default function EditScenePage(props: {
   searchParams: Promise<SearchParams>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <main className="site-shell scene-create-page">
-          <p role="status">Loading scene form…</p>
-        </main>
-      }
-    >
+    <Suspense fallback={<FormPageSkeleton kind="scene" action="update" />}>
       <EditSceneContent
         params={props.params}
         searchParams={props.searchParams}
@@ -122,7 +117,7 @@ async function EditSceneContent({
         <SceneDetailBack className="scene-create-back" href={detailHref}>
           ← Back to scene
         </SceneDetailBack>
-        <h1>Update Scene</h1>
+        <h1>Edit Scene</h1>
         <p>
           Update this scene&apos;s details. {performer.name} will remain linked
           as the main performer.

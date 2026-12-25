@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CreatePerformerForm } from "@/components/create-performer-form";
+import { FormPageSkeleton } from "@/components/form-page-skeleton";
 import { getPerformerCustomOptions } from "@/lib/custom-options";
 import { requireEditor } from "@/lib/auth/roles";
 import { getPerformerById, performerSlug } from "@/lib/performers";
@@ -11,13 +12,7 @@ export default function EditPerformerPage(props: {
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <main className="site-shell performer-create-page">
-          <p role="status">Loading performer form…</p>
-        </main>
-      }
-    >
+    <Suspense fallback={<FormPageSkeleton kind="profile" action="update" />}>
       <EditPerformerContent params={props.params} />
     </Suspense>
   );
@@ -44,7 +39,7 @@ async function EditPerformerContent({
         <Link className="performer-create-page__back" href={profilePath}>
           ← Back to profile
         </Link>
-        <h1>Update performer</h1>
+        <h1>Edit Profile</h1>
         <p>Update {performer.name}&apos;s profile information.</p>
       </div>
       <CreatePerformerForm

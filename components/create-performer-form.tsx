@@ -354,8 +354,8 @@ export function CreatePerformerForm({
           {pending
             ? "Saving…"
             : performerId
-              ? "Update Performer"
-              : "Save Performer"}
+              ? "Update Profile"
+              : "Create Profile"}
         </button>
       </div>
     </form>

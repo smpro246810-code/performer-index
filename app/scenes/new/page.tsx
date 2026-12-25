@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { SceneForm } from "@/components/create-scene-form";
+import { FormPageSkeleton } from "@/components/form-page-skeleton";
 import { requireEditor } from "@/lib/auth/roles";
 import { getPerformerById, performerSlug } from "@/lib/performers";
 import { getSceneDropdownOptions } from "@/lib/scene-options";
@@ -10,13 +11,7 @@ export default function NewScenePage(props: {
   searchParams: Promise<{ performerId?: string | string[] }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <main className="site-shell scene-create-page">
-          <p role="status">Loading scene form…</p>
-        </main>
-      }
-    >
+    <Suspense fallback={<FormPageSkeleton kind="scene" action="create" />}>
       <NewSceneContent searchParams={props.searchParams} />
     </Suspense>
   );
@@ -53,7 +48,7 @@ async function NewSceneContent({
           ← Back to {performer.name}’s scenes
         </SceneDetailBack>
         {/* <p className="eyebrow eyebrow--muted">SCENE WORKSPACE</p> */}
-        <h1>Create scene</h1>
+        <h1>Create Scene</h1>
         <p>
           Enter the scene details below. {performer.name} will be linked as the
           main performer automatically.
