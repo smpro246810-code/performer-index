@@ -108,7 +108,7 @@ async function SceneDetailContent({
     ).values(),
   ];
   const directoryPerformers = await findPerformerDirectoryEntries(
-    listedPerformers.slice(1),
+    listedPerformers,
   );
   const directoryPerformersByName = new Map(
     directoryPerformers.map((entry) => [
@@ -198,7 +198,7 @@ async function SceneDetailContent({
               return (
                 <span key={`${name}-${index}`}>
                   {index > 0 ? ", " : ""}
-                  {index > 0 && directoryEntry ? (
+                  {directoryEntry ? (
                     <Link
                       href={`/${categoryPaths[directoryEntry.category as Category]}/${createPerformerSlug(directoryEntry.name)}`}
                     >

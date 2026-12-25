@@ -25,7 +25,11 @@ function durationLabel(value: number | null) {
   const hours = Math.floor(value / 3600), minutes = Math.floor((value % 3600) / 60), seconds = value % 60;
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}` : `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
-function toScene(row: SceneRow, performerName: string, includeMetadata = false): Scene {
+function normalizedPerformerName(value: string) {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+}
+
+function toScene(row: SceneRow, mainPerformer: string, includeMetadata = false): Scene {
   const thumbnailCandidates = values(row["Thumbnail URLs"]);
   const videoStills = values(row["Video Stills URLs"]).map(getImageSource).filter((value): value is string => Boolean(value));
   return {
@@ -41,7 +45,7 @@ function toScene(row: SceneRow, performerName: string, includeMetadata = false):
     releaseDate: row["Release Date"] ?? "",
     studio: row["Network/Studio"] ?? "",
     site: row["Site/Webserie"] ?? "",
-    mainPerformer: performerName,
+    mainPerformer,
     malePerformers: values(row["Male Tag Partners"]),
     femalePerformers: values(row["Female Tag Partners"]),
     screenCapsCount: videoStills.length || null,
@@ -54,7 +58,7 @@ async function scenesForPerformer(performerName: string, category: Category) {
   const supabase = await createClient();
   const { data: performer, error: performerError } = await supabase.from("Performers").select("id").eq("Name", performerName).maybeSingle();
   if (performerError) throw new Error(`Could not find performer: ${performerError.message}`);
-  if (!performer) return { scenes: [] as SceneRow[] };
+  if (!performer) return { scenes: [] as SceneRow[], mainPerformersByScene: new Map<string, string>() };
   const linkedIds: string[] = [];
   for (let from = 0; ; from += 500) {
     const { data: links, error } = await supabase.from("ScenePerformers").select("scene_id").eq("performer_id", performer.id).range(from, from + 499);
@@ -63,27 +67,67 @@ async function scenesForPerformer(performerName: string, category: Category) {
     if ((links?.length ?? 0) < 500) break;
   }
   const sceneIds = [...new Set(linkedIds)];
-  if (!sceneIds.length) return { scenes: [] as SceneRow[] };
+  if (!sceneIds.length) return { scenes: [] as SceneRow[], mainPerformersByScene: new Map<string, string>() };
   const sceneRows: SceneRow[] = [];
   for (let start = 0; start < sceneIds.length; start += 100) {
     const { data, error } = await supabase.from("Scenes").select("*").in("id", sceneIds.slice(start, start + 100));
     if (error) throw new Error(`Could not load scenes: ${error.message}`);
     sceneRows.push(...(data ?? []));
   }
-  return { scenes: sceneRows };
+  const scenePerformerLinks: Array<{ scene_id: string; performer_id: string }> = [];
+  for (let start = 0; start < sceneIds.length; start += 100) {
+    const { data, error } = await supabase
+      .from("ScenePerformers")
+      .select("scene_id, performer_id")
+      .in("scene_id", sceneIds.slice(start, start + 100));
+    if (error) throw new Error(`Could not load scene performer links: ${error.message}`);
+    scenePerformerLinks.push(...(data ?? []));
+  }
+
+  const performerIds = [...new Set(scenePerformerLinks.map((link) => link.performer_id))];
+  const performerNamesById = new Map<string, string>();
+  for (let start = 0; start < performerIds.length; start += 100) {
+    const { data, error } = await supabase
+      .from("Performers")
+      .select("id, Name")
+      .in("id", performerIds.slice(start, start + 100));
+    if (error) throw new Error(`Could not resolve scene performers: ${error.message}`);
+    for (const linkedPerformer of data ?? []) performerNamesById.set(linkedPerformer.id, linkedPerformer.Name);
+  }
+
+  const linksByScene = new Map<string, string[]>();
+  for (const link of scenePerformerLinks) {
+    const ids = linksByScene.get(link.scene_id) ?? [];
+    ids.push(link.performer_id);
+    linksByScene.set(link.scene_id, ids);
+  }
+
+  const mainPerformersByScene = new Map<string, string>();
+  for (const row of sceneRows) {
+    const taggedNames = new Set(
+      [...values(row["Female Tag Partners"]), ...values(row["Male Tag Partners"])].map(normalizedPerformerName),
+    );
+    const linkedNames = (linksByScene.get(row.id) ?? [])
+      .map((id) => performerNamesById.get(id))
+      .filter((name): name is string => Boolean(name));
+    const mainPerformer = linkedNames.find((name) => !taggedNames.has(normalizedPerformerName(name)));
+    if (mainPerformer) mainPerformersByScene.set(row.id, mainPerformer);
+  }
+
+  return { scenes: sceneRows, mainPerformersByScene };
 }
 
 export async function getSceneForPerformer(performerName: string, category: Category, sceneId: string): Promise<Scene | null> {
-  const { scenes } = await scenesForPerformer(performerName, category);
+  const { scenes, mainPerformersByScene } = await scenesForPerformer(performerName, category);
   const row = scenes.find((scene) => scene.id === sceneId);
-  return row ? toScene(row, performerName, true) : null;
+  return row ? toScene(row, mainPerformersByScene.get(row.id) ?? performerName, true) : null;
 }
 
 function normalizeValues(input: string[] | undefined) { return [...new Set((input ?? []).map((item) => item.trim().toLocaleLowerCase()).filter(Boolean))]; }
 function selected(rowValues: string[] | null, choices: string[]) { return !choices.length || choices.some((choice) => values(rowValues).some((value) => value.toLocaleLowerCase() === choice)); }
 
 export async function getScenesForPerformer(performerName: string, category: Category, filters: SceneFilters = {}) {
-  const { scenes } = await scenesForPerformer(performerName, category);
+  const { scenes, mainPerformersByScene } = await scenesForPerformer(performerName, category);
   const q = filters.q?.trim().toLocaleLowerCase() ?? "";
   const male = normalizeValues(filters.maleTagPartner), female = normalizeValues(filters.femaleTagPartner);
   const network = normalizeValues(filters.networkStudio), site = network.length ? normalizeValues(filters.siteWebserie) : [];
@@ -110,7 +154,7 @@ export async function getScenesForPerformer(performerName: string, category: Cat
   const page = Math.min(Math.max(1, Math.floor(filters.page ?? 1)), Math.max(1, totalPages));
   const pageRows = rows.slice((page - 1) * pageSize, page * pageSize);
   return {
-    records: pageRows.map((row) => toScene(row, performerName)), total, page, pageSize, totalPages, sort, available: true,
+    records: pageRows.map((row) => toScene(row, mainPerformersByScene.get(row.id) ?? performerName)), total, page, pageSize, totalPages, sort, available: true,
     filterOptions: Object.fromEntries(Object.entries(optionSets).map(([key, valuesSet]) => [key, [...valuesSet].sort((a, b) => a.localeCompare(b))])) as SceneFilterOptions,
   };
 }

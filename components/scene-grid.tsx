@@ -28,10 +28,15 @@ function SceneCard({
   performerName: string;
   category: Category;
 }) {
-  const withPerformers = [
+  const currentName = performerName.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const otherParticipants = [
+    scene.mainPerformer,
     ...scene.femalePerformers,
     ...scene.malePerformers,
-  ].join(", ");
+  ].filter((name) => name && name.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase() !== currentName);
+  const withPerformers = [...new Map(
+    otherParticipants.map((name) => [name.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase(), name.trim()] as const),
+  ).values()].join(", ");
   const content = (
     <>
       <div className="scene-card__topline">
@@ -79,11 +84,6 @@ function SceneCard({
         {scene.site ? (
           <p className="scene-card__detail">
             <strong>Site:</strong> <span>{scene.site}</span>
-          </p>
-        ) : null}
-        {scene.mainPerformer && scene.mainPerformer !== performerName ? (
-          <p className="scene-card__detail">
-            <strong>Performer:</strong> <span>{scene.mainPerformer}</span>
           </p>
         ) : null}
       </div>

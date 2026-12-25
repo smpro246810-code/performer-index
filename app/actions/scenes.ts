@@ -16,6 +16,34 @@ function lines(value: string) {
   return [...new Set(value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean))];
 }
 
+async function findTaggedPerformerIds(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  names: string[],
+): Promise<{ ids?: string[]; error?: string }> {
+  const normalizeName = (name: string) => name.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const wantedNames = new Set(names.map(normalizeName).filter(Boolean));
+  if (!wantedNames.size) return { ids: [] };
+
+  const matchingIds = new Set<string>();
+  for (let from = 0; ; from += 500) {
+    const { data, error } = await supabase
+      .from("Performers")
+      .select("id, Name")
+      .order("id")
+      .range(from, from + 499);
+    if (error) return { error: `Could not match tagged performer profiles: ${error.message}` };
+
+    for (const performer of data ?? []) {
+      if (wantedNames.has(normalizeName(performer.Name))) {
+        matchingIds.add(performer.id);
+      }
+    }
+    if ((data?.length ?? 0) < 500) break;
+  }
+
+  return { ids: [...matchingIds] };
+}
+
 function durationSeconds(values: SceneFormValues) {
   const durationValues = [values.durationHours, values.durationMinutes, values.durationSeconds];
   return durationValues.some((value) => value.trim())
@@ -62,7 +90,6 @@ export async function createScene(
 
   const mainPerformer = await getPerformerById(values.performerId);
   if (!mainPerformer) return { error: "The selected performer could not be found." };
-  const performerIds = [values.performerId];
   const supabase = await createClient();
   if (values.studio.trim()) {
     const { data: distributor, error: distributorError } = await supabase
@@ -86,7 +113,17 @@ export async function createScene(
     if (studioError) return { error: `Could not validate Site/Webserie: ${studioError.message}` };
     if (!studio) return { error: "Choose a Site/Webserie mapped to the selected Network/Studio." };
   }
-  const { data: performers, error: performerError } = await supabase.from("Performers").select("id").in("id", performerIds);
+  const taggedPerformerNames = [
+    ...lines(values.femaleTagPartners),
+    ...lines(values.maleTagPartners),
+  ];
+  const taggedPerformerResult = await findTaggedPerformerIds(supabase, taggedPerformerNames);
+  if (taggedPerformerResult.error) return { error: taggedPerformerResult.error };
+  const performerIds = [...new Set([values.performerId, ...(taggedPerformerResult.ids ?? [])])];
+  const { data: performers, error: performerError } = await supabase
+    .from("Performers")
+    .select("id, Name, Category")
+    .in("id", performerIds);
   if (performerError) return { error: `Could not validate performers: ${performerError.message}` };
   if ((performers?.length ?? 0) !== performerIds.length) return { error: "One or more selected performers could not be found." };
 
@@ -115,6 +152,15 @@ export async function createScene(
     } catch {
       // Keep the performer scenes fallback for malformed return URLs.
     }
+  }
+  for (const performer of performers ?? []) {
+    const performerCategory = performer.Category === "OF Model"
+      ? "of-models"
+      : performer.Category === "Celebrity"
+        ? "celebrities"
+        : "pornstars";
+    const linkedProfilePath = `/${({ pornstars: "pornstar", "of-models": "model", celebrities: "celeb" } as const)[performerCategory]}/${performerSlug(performer.Name)}`;
+    revalidatePath(linkedProfilePath);
   }
   revalidatePath(profilePath);
   redirect(returnHref);
