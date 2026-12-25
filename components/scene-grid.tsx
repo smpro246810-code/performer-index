@@ -196,6 +196,8 @@ export function SceneGrid({
   performerName,
   category,
   path,
+  performerId,
+  canCreate = false,
 }: {
   result: {
     records: Scene[];
@@ -211,6 +213,8 @@ export function SceneGrid({
   performerName: string;
   category: Category;
   path: string;
+  performerId?: string;
+  canCreate?: boolean;
 }) {
   return (
     <section
@@ -221,10 +225,20 @@ export function SceneGrid({
       <SceneScrollRestoration />
       <div className="detail-section-heading">
         <h2 id="scenes-title">Scenes</h2>
-        <span>
-          <strong>{result.total.toLocaleString()}</strong>{" "}
-          {result.total === 1 ? "scene" : "scenes"}
-        </span>
+        <div className="scene-section-actions">
+          <span>
+            <strong>{result.total.toLocaleString()}</strong>{" "}
+            {result.total === 1 ? "scene" : "scenes"}
+          </span>
+          {canCreate ? (
+            <Link
+              className="filter-submit scene-create-link"
+              href={`/scenes/new?performerId=${encodeURIComponent(performerId ?? "")}`}
+            >
+              Create Scene
+            </Link>
+          ) : null}
+        </div>
       </div>
       <SceneFiltersBar
         path={path}

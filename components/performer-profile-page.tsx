@@ -301,6 +301,8 @@ async function PerformerContent({
         performerName={performer.name}
         category={performer.category}
         path={profilePath}
+        performerId={performer.id}
+        canCreate={role === "editor"}
       />
     </article>
   );
