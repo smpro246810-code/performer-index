@@ -185,6 +185,44 @@ select {
   max-width: 620px;
 }
 
+.detail-hero__title-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  justify-content: space-between;
+}
+
+.performer-edit-link {
+  align-items: center;
+  border: 1px solid rgb(255 255 255 / 38%);
+  border-radius: 4px;
+  color: #fff;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 650;
+  min-height: 32px;
+  padding: 0 11px;
+  text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.performer-edit-link:hover,
+.performer-edit-link:focus-visible {
+  background: rgb(255 255 255 / 13%);
+  border-color: rgb(255 255 255 / 75%);
+  color: #fff;
+}
+
+.performer-edit-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
 .performer-form {
   margin: 0 auto;
   max-width: 1320px;
@@ -268,13 +306,15 @@ select {
 }
 
 .performer-form__label {
-  color: #35423b;
-  font-size: 10px;
-  font-weight: 650;
+  color: #78847d;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1.2;
 }
 
 .performer-form__label span {
-  color: #a44c36;
+  color: #ad7567;
 }
 
 .performer-form__field input,

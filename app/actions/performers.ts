@@ -16,12 +16,13 @@ import { createClient } from "@/lib/supabase/server";
 
 export type CreatePerformerState = { error?: string };
 
-export async function createPerformer(
-  _previousState: CreatePerformerState,
-  formData: FormData,
-): Promise<CreatePerformerState> {
-  await requireEditor();
+const storedCategoryLabels = {
+  pornstars: "Pornstar",
+  "of-models": "OF Model",
+  celebrities: "Celebrity",
+} as const;
 
+function performerValuesFromForm(formData: FormData) {
   const allowedFields = performerFormSections.flatMap((section) => section.fields.map((field) => field.name));
   const rawValues = Object.fromEntries(allowedFields.map((field) => {
     const value = formData.get(field);
@@ -31,7 +32,11 @@ export async function createPerformer(
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Review the form fields and try again." };
   const formValues = parsed.data;
 
-  const values: Record<string, unknown> = { Name: formValues.Name.trim(), Category: formValues.Category.trim() };
+  const category = formValues.Category as keyof typeof storedCategoryLabels;
+  const values: Record<string, unknown> = {
+    Name: formValues.Name.trim(),
+    Category: storedCategoryLabels[category],
+  };
   for (const field of allowedFields) {
     if (field === "Name" || field === "Category") continue;
     const value = (formValues[field] ?? "").trim();
@@ -39,9 +44,8 @@ export async function createPerformer(
       const items = value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
       values[field] = items.length ? items : null;
     } else if (performerNumberFields.has(field)) {
-      if (!value) {
-        values[field] = null;
-      } else {
+      if (!value) values[field] = null;
+      else {
         const number = Number(value);
         if (!Number.isFinite(number)) return { error: `${field} must be a valid number.` };
         if ((field === "Rank" || field === "Age") && !Number.isInteger(number)) {
@@ -49,21 +53,49 @@ export async function createPerformer(
         }
         values[field] = number;
       }
-    } else if (performerDateFields.has(field)) {
-      values[field] = value || null;
-    } else if (performerBooleanFields.has(field)) {
-      values[field] = value === "true" ? true : value === "false" ? false : null;
-    } else {
-      values[field] = value || null;
-    }
+    } else if (performerDateFields.has(field)) values[field] = value || null;
+    else if (performerBooleanFields.has(field)) values[field] = value === "true" ? true : value === "false" ? false : null;
+    else values[field] = value || null;
   }
+  return { values };
+}
+
+export async function createPerformer(
+  _previousState: CreatePerformerState,
+  formData: FormData,
+): Promise<CreatePerformerState> {
+  await requireEditor();
+
+  const result = performerValuesFromForm(formData);
+  if ("error" in result) return { error: result.error };
 
   const supabase = await createClient();
   const { error } = await supabase
     .from("Performers")
-    .insert(values as Database["public"]["Tables"]["Performers"]["Insert"]);
+    .insert(result.values as Database["public"]["Tables"]["Performers"]["Insert"]);
   if (error) return { error: `Could not save performer: ${error.message}` };
 
   revalidatePath("/");
   redirect("/");
+}
+
+export async function updatePerformer(
+  id: string,
+  _previousState: CreatePerformerState,
+  formData: FormData,
+): Promise<CreatePerformerState> {
+  await requireEditor();
+  const result = performerValuesFromForm(formData);
+  if ("error" in result) return { error: result.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("Performers")
+    .update(result.values as Database["public"]["Tables"]["Performers"]["Update"])
+    .eq("id", id);
+  if (error) return { error: `Could not update performer: ${error.message}` };
+
+  revalidatePath("/");
+  revalidatePath(`/performers/${id}`);
+  redirect(`/performers/${id}`);
 }

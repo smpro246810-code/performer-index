@@ -16,6 +16,7 @@ import {
 } from "@/lib/performers";
 import { getScenesForPerformer } from "@/lib/scenes";
 import { getImageSource, isHttpUrl } from "@/lib/image-urls";
+import { getCurrentRole } from "@/lib/auth/roles";
 
 const heroFieldGroups = [
   {
@@ -141,6 +142,7 @@ async function PerformerContent({
   await io();
   const performer = await getPerformerBySlug(slug);
   if (!performer) notFound();
+  const role = await getCurrentRole();
   if (expectedCategory && performer.category !== expectedCategory) notFound();
   const firstValue = (value: string | string[] | undefined) =>
     Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
@@ -216,7 +218,14 @@ async function PerformerContent({
         badge={categoryBadgeLabels[performer.category]}
       >
         <div className="detail-hero__copy">
-          <h1>{performer.name}</h1>
+          <div className="detail-hero__title-row">
+            <h1>{performer.name}</h1>
+            {role === "editor" ? (
+              <Link className="performer-edit-link" href={`/performers/${performer.id}/edit`}>
+                Edit profile
+              </Link>
+            ) : null}
+          </div>
           <div className="detail-hero__sections">
             {visibleHeroGroups.map(({ title, fields }) => (
               <section className="detail-hero__section" key={title}>

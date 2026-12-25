@@ -46,6 +46,7 @@ function toFieldStrings(row: PerformerRow): Record<string, string> {
     value == null ? "" : Array.isArray(value) ? value.join("\n") : String(value),
   ]));
   fields["Other Names"] = (row.Aliases ?? []).join("\n");
+  fields.Category = categoryFromValue(row.Category);
   fields["Image URL"] = (row["Profile Image URLs"] ?? []).join("\n");
   fields.Others = (row["Other Sites"] ?? []).join("\n");
   return fields;

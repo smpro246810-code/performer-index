@@ -12,7 +12,7 @@ import {
   type UseFormRegister,
 } from "react-hook-form";
 import { startTransition, useActionState } from "react";
-import { createPerformer } from "@/app/actions/performers";
+import { createPerformer, updatePerformer } from "@/app/actions/performers";
 import { MultiSelectCombobox } from "@/components/multi-select-combobox";
 import type { PerformerCustomOptions } from "@/lib/custom-options";
 import {
@@ -50,8 +50,28 @@ function FieldControl({
   options: PerformerCustomOptions;
 }) {
   const id = `performer-${field.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-  const error = errors[field.name]?.message;
+  const formError = errors[field.name]?.message;
   const currentValue = useWatch({ control, name: field.name });
+  const optionValues =
+    field.kind === "options" && field.optionsKey
+      ? options[field.optionsKey]
+      : [];
+  const selectedOptionValues =
+    field.kind === "options"
+      ? field.multiple
+        ? (currentValue ?? "").split("\n").filter(Boolean)
+        : currentValue
+          ? [currentValue]
+          : []
+      : [];
+  const unmatchedOptions = selectedOptionValues.filter(
+    (value) => !optionValues.includes(value),
+  );
+  const optionError =
+    unmatchedOptions.length > 0
+      ? `Saved value${unmatchedOptions.length > 1 ? "s aren't" : " isn't"} available in the current options. Choose${unmatchedOptions.length > 1 ? " valid values" : " a valid value"}.`
+      : undefined;
+  const error = formError ?? optionError;
   const errorId = error ? `${id}-error` : undefined;
   const controlProps = {
     id,
@@ -110,7 +130,7 @@ function FieldControl({
         name={field.name}
         control={control}
         render={({ field: optionField }) => (
-          <div aria-invalid={Boolean(error)}>
+          <div aria-invalid={Boolean(error)} aria-describedby={errorId}>
             <MultiSelectCombobox
               label={field.name}
               name={`${field.name}-option`}
@@ -168,7 +188,6 @@ function FieldControl({
       >
         <option value="" disabled>
           {field.name}
-          {field.required ? " *" : ""}
         </option>
         <option value="pornstars">Pornstar</option>
         <option value="of-models">OF Model</option>
@@ -201,13 +220,20 @@ function FieldControl({
               : "any"
             : undefined
         }
-        placeholder={`${field.placeholder ?? field.name}${field.required ? " *" : ""}`}
+        placeholder={field.placeholder ?? field.name}
       />
     );
   }
 
   return (
     <div className="performer-form__field">
+      <label
+        className="performer-form__label"
+        htmlFor={field.kind === "options" && field.multiple ? undefined : id}
+      >
+        {field.name}
+        {field.required ? <span aria-hidden="true"> *</span> : null}
+      </label>
       {input}
       {field.help ? <small>{field.help}</small> : null}
       {error ? (
@@ -227,10 +253,17 @@ const defaultValues = Object.fromEntries(
 
 export function CreatePerformerForm({
   options,
+  initialValues,
+  performerId,
+  cancelHref = "/",
 }: {
   options: PerformerCustomOptions;
+  initialValues?: Partial<PerformerFormValues>;
+  performerId?: string;
+  cancelHref?: string;
 }) {
-  const [state, formAction, pending] = useActionState(createPerformer, {});
+  const action = performerId ? updatePerformer.bind(null, performerId) : createPerformer;
+  const [state, formAction, pending] = useActionState(action, {});
   const {
     register,
     control,
@@ -238,7 +271,7 @@ export function CreatePerformerForm({
     formState: { errors },
   } = useForm<PerformerFormValues>({
     resolver: zodResolver(performerFormSchema),
-    defaultValues,
+    defaultValues: { ...defaultValues, ...initialValues },
     mode: "onBlur",
   });
 
@@ -303,7 +336,7 @@ export function CreatePerformerForm({
         </p>
       ) : null}
       <div className="performer-form__actions">
-        <Link className="performer-form__cancel" href="/">
+        <Link className="performer-form__cancel" href={cancelHref}>
           Cancel
         </Link>
         <button
@@ -311,7 +344,7 @@ export function CreatePerformerForm({
           type="submit"
           disabled={pending}
         >
-          {pending ? "Saving…" : "Save"}
+          {pending ? "Saving…" : performerId ? "Update" : "Save"}
         </button>
       </div>
     </form>
