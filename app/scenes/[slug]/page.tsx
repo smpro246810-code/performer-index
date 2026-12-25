@@ -183,7 +183,6 @@ async function SceneDetailContent({
             <DeleteSceneButton
               sceneId={sceneId}
               performerId={performer.id}
-              performerName={performer.name}
               sceneTitle={scene.title}
             />
           </div>

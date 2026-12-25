@@ -1,9 +1,24 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { CreatePerformerForm } from "@/components/create-performer-form";
 import { getPerformerCustomOptions } from "@/lib/custom-options";
 import { requireEditor } from "@/lib/auth/roles";
 
-export default async function NewPerformerPage() {
+export default function NewPerformerPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="site-shell performer-create-page">
+          <p role="status">Loading performer form…</p>
+        </main>
+      }
+    >
+      <NewPerformerContent />
+    </Suspense>
+  );
+}
+
+async function NewPerformerContent() {
   await requireEditor();
   const options = await getPerformerCustomOptions();
 

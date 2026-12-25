@@ -130,6 +130,8 @@ export async function deletePerformer(
   _previousState: DeletePerformerState,
   _formData: FormData,
 ): Promise<DeletePerformerState> {
+  void _previousState;
+  void _formData;
   await requireEditor();
 
   const supabase = await createClient();

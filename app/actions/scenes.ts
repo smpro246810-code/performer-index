@@ -198,14 +198,12 @@ export async function createScene(
       error: `Could not save scene: ${error?.message ?? "Unknown database error."}`,
     };
 
-  const { error: linkError } = await supabase
-    .from("ScenePerformers")
-    .insert(
-      performerIds.map((performer_id) => ({
-        scene_id: scene.id,
-        performer_id,
-      })),
-    );
+  const { error: linkError } = await supabase.from("ScenePerformers").insert(
+    performerIds.map((performer_id) => ({
+      scene_id: scene.id,
+      performer_id,
+    })),
+  );
   if (linkError) {
     await supabase.from("Scenes").delete().eq("id", scene.id);
     return {

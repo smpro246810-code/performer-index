@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { SceneDetailBack } from "@/components/scene-detail-back";
 import { SceneForm } from "@/components/create-scene-form";
@@ -27,7 +28,27 @@ function lines(value: unknown): string {
       : "";
 }
 
-export default async function EditScenePage({
+export default function EditScenePage(props: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <main className="site-shell scene-create-page">
+          <p role="status">Loading scene form…</p>
+        </main>
+      }
+    >
+      <EditSceneContent
+        params={props.params}
+        searchParams={props.searchParams}
+      />
+    </Suspense>
+  );
+}
+
+async function EditSceneContent({
   params,
   searchParams,
 }: {

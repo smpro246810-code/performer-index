@@ -73,7 +73,6 @@ export function SearchableSelect({
           aria-expanded={open}
           aria-haspopup="listbox"
           aria-label={label}
-          aria-invalid={invalid}
           aria-describedby={describedBy}
           className="multi-select-combobox__trigger"
           disabled={disabled}

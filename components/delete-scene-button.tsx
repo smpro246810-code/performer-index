@@ -9,12 +9,10 @@ const initialState: DeleteSceneState = {};
 export function DeleteSceneButton({
   sceneId,
   performerId,
-  performerName,
   sceneTitle,
 }: {
   sceneId: string;
   performerId: string;
-  performerName: string;
   sceneTitle: string;
 }) {
   const [open, setOpen] = useState(false);

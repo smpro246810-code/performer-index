@@ -901,12 +901,40 @@ function DirectoryFallback() {
   );
 }
 
+async function HeaderActions() {
+  const role = await getCurrentRole();
+
+  return (
+    <>
+      {role === "editor" ? (
+        <Link className="create-performer-link" href="/performers/new">
+          Create performer
+        </Link>
+      ) : null}
+      <form action={signOut}>
+        <button className="sign-out-button" type="submit">
+          Sign out
+        </button>
+      </form>
+    </>
+  );
+}
+
+function HeaderActionsFallback() {
+  return (
+    <form action={signOut}>
+      <button className="sign-out-button" type="submit">
+        Sign out
+      </button>
+    </form>
+  );
+}
+
 export default async function Home({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  const role = await getCurrentRole();
   return (
     <main className="site-shell">
       <header className="site-header">
@@ -919,16 +947,9 @@ export default async function Home({
           </span>
         </Link>
         <div className="header-note">
-          {role === "editor" ? (
-            <Link className="create-performer-link" href="/performers/new">
-              Create performer
-            </Link>
-          ) : null}
-          <form action={signOut}>
-            <button className="sign-out-button" type="submit">
-              Sign out
-            </button>
-          </form>
+          <Suspense fallback={<HeaderActionsFallback />}>
+            <HeaderActions />
+          </Suspense>
         </div>
       </header>
 

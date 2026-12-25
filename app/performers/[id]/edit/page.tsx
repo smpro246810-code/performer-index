@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CreatePerformerForm } from "@/components/create-performer-form";
@@ -6,7 +7,23 @@ import { requireEditor } from "@/lib/auth/roles";
 import { getPerformerById, performerSlug } from "@/lib/performers";
 import type { PerformerFormValues } from "@/lib/performer-form-schema";
 
-export default async function EditPerformerPage({
+export default function EditPerformerPage(props: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <main className="site-shell performer-create-page">
+          <p role="status">Loading performer form…</p>
+        </main>
+      }
+    >
+      <EditPerformerContent params={props.params} />
+    </Suspense>
+  );
+}
+
+async function EditPerformerContent({
   params,
 }: {
   params: Promise<{ id: string }>;

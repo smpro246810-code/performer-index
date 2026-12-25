@@ -6,6 +6,7 @@ import { startTransition, useActionState, useEffect } from "react";
 import {
   Controller,
   useForm,
+  useWatch,
   type Control,
   type FieldErrors,
   type UseFormRegister,
@@ -130,7 +131,7 @@ function FieldControl({
               name="releaseDate-display"
               className="performer-form__date-input"
               aria-label="Release date"
-              aria-invalid={Boolean(error)}
+              aria-invalid={error ? "true" : "false"}
               aria-describedby={error ? `${id}-error` : undefined}
               autoComplete="off"
             />
@@ -328,7 +329,6 @@ export function SceneForm({
     handleSubmit,
     reset,
     setValue,
-    watch,
     formState: { errors },
   } = useForm<SceneFormValues>({
     resolver: zodResolver(sceneFormSchema),
@@ -340,8 +340,8 @@ export function SceneForm({
     reset({ ...defaultValues, ...initialValues, performerId });
   }, [initialValues, performerId, reset]);
 
-  const selectedDistributor = watch("studio");
-  const selectedSite = watch("site");
+  const selectedDistributor = useWatch({ control, name: "studio" });
+  const selectedSite = useWatch({ control, name: "site" });
   const studios = selectedDistributor
     ? (studiosByDistributor[selectedDistributor] ?? [])
     : [];
