@@ -284,31 +284,47 @@ export function SceneFiltersBar({
             />
           </div>
         </fieldset>
-        <div className="filter-bar__actions">
-          <button
-            className="filter-reset"
-            type="button"
-            onClick={() => {
-              const form = formRef.current;
-              form?.reset();
-              setQuery("");
-              setDirection("asc");
-              const sortControl = form?.elements.namedItem("sort");
-              if (sortControl instanceof HTMLSelectElement) {
-                sortControl.value = "created_at";
-              }
+        <div className="scene-filter-bar__data-actions">
+          <fieldset className="filter-group filter-group--others filter-group--scene-data">
+            <legend>Scene Data</legend>
+            <div className="filter-group__fields">
+              <MultiSelectCombobox
+                label="Has Value"
+                name="dataColumns"
+                options={options.dataColumns}
+                preserveOptionText
+                searchable={false}
+                placeholder="Select fields"
+                defaultValue={filters.dataColumns ?? []}
+              />
+            </div>
+          </fieldset>
+          <div className="filter-bar__actions scene-filter-bar__actions--scene-data">
+            <button
+              className="filter-reset"
+              type="button"
+              onClick={() => {
+                const form = formRef.current;
+                form?.reset();
+                setQuery("");
+                setDirection("asc");
+                const sortControl = form?.elements.namedItem("sort");
+                if (sortControl instanceof HTMLSelectElement) {
+                  sortControl.value = "created_at";
+                }
 
-              const current = new URL(window.location.href);
-              if (current.pathname === path && !current.search) return;
-              setPending(true);
-              router.push(`${path}#scenes`, { scroll: false });
-            }}
-          >
-            Reset
-          </button>
-          <button className="filter-submit" type="submit">
-            Apply
-          </button>
+                const current = new URL(window.location.href);
+                if (current.pathname === path && !current.search) return;
+                setPending(true);
+                router.push(`${path}#scenes`, { scroll: false });
+              }}
+            >
+              Reset
+            </button>
+            <button className="filter-submit" type="submit">
+              Apply
+            </button>
+          </div>
         </div>
       </form>
     </MobileFilterPanel>

@@ -12,6 +12,7 @@ type MultiSelectComboboxProps = {
   defaultValue: string[];
   stripNumericSuffix?: boolean;
   preserveOptionText?: boolean;
+  searchable?: boolean;
   disabled?: boolean;
   selectedValues?: string[];
   onSelectionChange?: (values: string[]) => void;
@@ -26,6 +27,7 @@ export function MultiSelectCombobox({
   defaultValue,
   stripNumericSuffix = false,
   preserveOptionText = false,
+  searchable = true,
   disabled = false,
   selectedValues,
   onSelectionChange,
@@ -46,9 +48,13 @@ export function MultiSelectCombobox({
       : option;
   const displayOption = (option: string) =>
     preserveOptionText ? option : titleCaseValue(formatOption(option));
-  const filteredOptions = options.filter((option) =>
-    displayOption(option).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
-  );
+  const filteredOptions = searchable
+    ? options.filter((option) =>
+        displayOption(option)
+          .toLocaleLowerCase()
+          .includes(search.trim().toLocaleLowerCase()),
+      )
+    : options;
   const allSelected =
     options.length > 0 && options.every((option) => selected.includes(option));
   const visibleSelections = selected.slice(0, visibleCount);
@@ -229,32 +235,34 @@ export function MultiSelectCombobox({
       </div>
       {open && !disabled ? (
         <div className="multi-select-combobox__popover">
-          <label className="multi-select-combobox__search">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <circle cx="10.8" cy="10.8" r="6.8" />
-              <path d="m16 16 5 5" />
-            </svg>
-            <span className="sr-only">Search {label} options</span>
-            <input
-              ref={searchRef}
-              type="search"
-              value={search}
-              placeholder={searchPlaceholder}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  setOpen(false);
-                  setSearch("");
-                } else if (
-                  event.key === "Enter" &&
-                  filteredOptions.length > 0
-                ) {
-                  event.preventDefault();
-                  toggleOption(filteredOptions[0]);
-                }
-              }}
-            />
-          </label>
+          {searchable ? (
+            <label className="multi-select-combobox__search">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="10.8" cy="10.8" r="6.8" />
+                <path d="m16 16 5 5" />
+              </svg>
+              <span className="sr-only">Search {label} options</span>
+              <input
+                ref={searchRef}
+                type="search"
+                value={search}
+                placeholder={searchPlaceholder}
+                onChange={(event) => setSearch(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    setOpen(false);
+                    setSearch("");
+                  } else if (
+                    event.key === "Enter" &&
+                    filteredOptions.length > 0
+                  ) {
+                    event.preventDefault();
+                    toggleOption(filteredOptions[0]);
+                  }
+                }}
+              />
+            </label>
+          ) : null}
           <div
             className="multi-select-combobox__options"
             id={listId}

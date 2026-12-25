@@ -177,6 +177,7 @@ function pageHref(path: string, filters: SceneFilters, page: number): string {
     ["femaleTagPartner", filters.femaleTagPartner],
     ["networkStudio", filters.networkStudio],
     ["siteWebserie", filters.siteWebserie],
+    ["dataColumns", filters.dataColumns],
   ] as const) {
     for (const value of values ?? []) params.append(key, value);
   }

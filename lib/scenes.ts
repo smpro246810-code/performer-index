@@ -29,6 +29,7 @@ export type SceneFilterOptions = {
   femaleTagPartner: string[];
   networkStudio: string[];
   siteWebserie: string[];
+  dataColumns: readonly string[];
 };
 export type SceneFilters = {
   q?: string;
@@ -36,6 +37,7 @@ export type SceneFilters = {
   femaleTagPartner?: string[];
   networkStudio?: string[];
   siteWebserie?: string[];
+  dataColumns?: string[];
   sort?: string;
   direction?: string;
   page?: number;
@@ -43,6 +45,17 @@ export type SceneFilters = {
 };
 type SceneRow =
   import("@/lib/supabase/database.types").Database["public"]["Tables"]["Scenes"]["Row"];
+
+export const sceneDataFilterOptions = [
+  "Thumbnail URLs",
+  "Video Stills URLs",
+  "Picture Sets",
+  "Video Links",
+  "Source URL",
+  "Data18/IAFD URL",
+  "Is VR Video?",
+  "TeleSave?",
+] as const;
 
 export function sceneTitleSlug(title: string): string {
   return (
@@ -250,6 +263,7 @@ export async function getScenesForPerformer(
     female = normalizeValues(filters.femaleTagPartner);
   const network = normalizeValues(filters.networkStudio),
     site = network.length ? normalizeValues(filters.siteWebserie) : [];
+  const dataColumns = normalizeValues(filters.dataColumns);
   const rows = scenes.filter(
     (row) =>
       (!q || `${row.Title} ${row.Name}`.toLocaleLowerCase().includes(q)) &&
@@ -258,7 +272,23 @@ export async function getScenesForPerformer(
       (!network.length ||
         network.includes((row["Network/Studio"] ?? "").toLocaleLowerCase())) &&
       (!site.length ||
-        site.includes((row["Site/Webserie"] ?? "").toLocaleLowerCase())),
+        site.includes((row["Site/Webserie"] ?? "").toLocaleLowerCase())) &&
+      (!dataColumns.length ||
+        dataColumns.some((selectedColumn) => {
+          const column = sceneDataFilterOptions.find(
+            (option) => option.toLocaleLowerCase() === selectedColumn,
+          );
+          if (!column) return false;
+          if (column === "Is VR Video?") return row["Is VR Video?"] === true;
+          if (column === "TeleSave?") return row["TeleSave?"] === true;
+          const value = row[column as keyof SceneRow];
+          if (typeof value === "string") return Boolean(value.trim());
+          if (Array.isArray(value))
+            return value.some(
+              (item) => typeof item === "string" && Boolean(item.trim()),
+            );
+          return value !== null && value !== undefined;
+        })),
   );
 
   const optionSets = {
@@ -325,11 +355,14 @@ export async function getScenesForPerformer(
     totalPages,
     sort,
     available: true,
-    filterOptions: Object.fromEntries(
-      Object.entries(optionSets).map(([key, valuesSet]) => [
-        key,
-        [...valuesSet].sort((a, b) => a.localeCompare(b)),
-      ]),
-    ) as SceneFilterOptions,
+    filterOptions: {
+      ...Object.fromEntries(
+        Object.entries(optionSets).map(([key, valuesSet]) => [
+          key,
+          [...valuesSet].sort((a, b) => a.localeCompare(b)),
+        ]),
+      ),
+      dataColumns: sceneDataFilterOptions,
+    } as SceneFilterOptions,
   };
 }

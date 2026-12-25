@@ -66,6 +66,7 @@ type PerformerRow = {
   "Other Sites": string[] | null;
   "Last Simp Seen?": string | null;
   "TeleSave?": boolean | null;
+  Died: string | null;
 };
 
 type SceneRow = {

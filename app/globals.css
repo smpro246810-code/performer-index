@@ -1163,6 +1163,10 @@ select {
   flex-basis: 280px;
 }
 
+.filter-group--simpcity {
+  flex: 0 1 180px;
+}
+
 .filter-group--sort {
   flex: 0 1 220px;
   min-width: 180px;
@@ -1233,6 +1237,29 @@ select {
 
 .filter-group--others .filter-group__fields {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.filter-group--others .filter-group__fields--profile-row {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.filter-group__fields--appearance-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.filter-group--profile-data .filter-group__fields--profile-data-row {
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.filter-group--profile-data {
+  flex: 2 1 390px;
+}
+
+.filter-bar__actions--profile-data {
+  justify-content: flex-end;
+  margin-left: 0;
 }
 
 .filter-group .multi-select-combobox {
@@ -2924,6 +2951,27 @@ select {
   justify-self: end;
 }
 
+.scene-filter-bar__data-actions {
+  display: grid;
+  gap: 10px;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.scene-filter-bar__data-actions > .filter-group--scene-data {
+  min-width: 0;
+}
+
+.scene-filter-bar__data-actions > .filter-group--scene-data .filter-group__fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.scene-filter-bar__actions--scene-data {
+  align-self: center;
+  justify-content: flex-end;
+  margin-left: 0;
+}
+
 .filter-group--others .scene-filter-bar__fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -4230,6 +4278,14 @@ select {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .filter-group--others .filter-group__fields--profile-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filter-group__fields--appearance-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .filter-group--others .multi-select-combobox {
     flex: none;
   }
@@ -4271,6 +4327,15 @@ select {
     width: 100%;
   }
 
+  .scene-filter-bar > .scene-filter-bar__data-actions {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    order: 3;
+    width: 100%;
+  }
+
   .scene-filter-bar .scene-filter-bar__fields {
     gap: 7px;
     grid-template-columns: minmax(0, 1fr);
@@ -4284,13 +4349,11 @@ select {
     width: 70%;
   }
 
-  .scene-filter-bar > .filter-bar__actions {
+  .scene-filter-bar__data-actions > .filter-bar__actions {
     align-self: stretch;
     display: grid;
-    flex: 0 0 auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-left: 0;
-    order: 5;
     width: 100%;
   }
 

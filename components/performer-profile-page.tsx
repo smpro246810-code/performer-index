@@ -155,6 +155,7 @@ async function PerformerContent({
     femaleTagPartner: allValues(search.femaleTagPartner),
     networkStudio: allValues(search.networkStudio),
     siteWebserie: allValues(search.siteWebserie),
+    dataColumns: allValues(search.dataColumns),
     sort: firstValue(search.sort) || "created_at",
     direction: firstValue(search.direction) || "asc",
     page: Math.max(1, Number.parseInt(firstValue(search.page), 10) || 1),

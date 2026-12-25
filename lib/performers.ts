@@ -54,6 +54,28 @@ export const performerSortOptions: PerformerSort[] = [
   "cup-size",
 ];
 
+export const profileDataFilterOptions = [
+  "Active?",
+  "Retired?",
+  "Dead?",
+  "TeleSave?",
+  "Last Simp Seen?",
+  "Profile Image URLs",
+  "Babepedia",
+  "Boobpedia",
+  "Porn Pics",
+  "Leakshaven",
+  "Bunkr",
+  "WatchPorn",
+  "FoxPrn",
+  "HQporner",
+  "WhoresHub",
+  "Eporner",
+  "Perverzija",
+  "PornTrex",
+  "TNAFlix",
+] as const;
+
 const cupSizeOrder = ["AA", "A", "B", "C", "D", "DD", "E", "F", "FF", "G", "GG", "H", "HH", "J", "JJ", "K"];
 
 function braSize(value: string | null): number | null {
@@ -79,6 +101,12 @@ export type Performer = {
 
 type PerformerRow =
   import("@/lib/supabase/database.types").Database["public"]["Tables"]["Performers"]["Row"];
+const simpCityFields: Record<string, keyof PerformerRow> = {
+  xxx: "SimpCity(XXX)",
+  of: "SimpCity(OF)",
+  insta: "SimpCity(Insta)",
+  celeb: "SimpCity(Celeb)",
+};
 type ListPerformersInput = {
   q?: string;
   category?: string;
@@ -94,6 +122,15 @@ type ListPerformersInput = {
   bootySize?: string[];
   bootyShape?: string[];
   ageGroup?: string[];
+  professions?: string[];
+  sexuality?: string[];
+  hairColor?: string[];
+  eyeColor?: string[];
+  pubicHair?: string[];
+  performances?: string[];
+  birthplace?: string[];
+  simpCity?: string[];
+  dataColumns?: string[];
   sort?: string;
   direction?: string;
   page?: number;
@@ -152,6 +189,27 @@ function normalizeValues(values: string[] | undefined) {
   ];
 }
 
+function countryFromBirthplace(value: string | null): string | null {
+  if (!value) return null;
+  const parts = value.split(",").map((part) => part.trim()).filter(Boolean);
+  return parts.at(-1) ?? null;
+}
+
+function performanceCategory(value: string): string {
+  return value.split(":", 1)[0].trim();
+}
+
+function uniqueOptionValues(values: Array<string | null | undefined>): string[] {
+  const seen = new Set<string>();
+  const options: string[] = [];
+  for (const value of values) {
+    if (value == null || !value.trim() || seen.has(value)) continue;
+    seen.add(value);
+    options.push(value);
+  }
+  return options;
+}
+
 function yearsActive(value: string | null) {
   const match = value?.match(/(\d+(?:\.\d+)?)\s+years?\s+active/i);
   return match ? Number(match[1]) : null;
@@ -195,6 +253,10 @@ export async function listPerformers(input: ListPerformersInput = {}) {
   const data = await allPerformers();
 
   const query = input.q?.trim().toLocaleLowerCase() ?? "";
+  const selectedPerformances = normalizeValues(input.performances);
+  const selectedBirthplaces = normalizeValues(input.birthplace);
+  const selectedSimpCity = normalizeValues(input.simpCity);
+  const selectedDataColumns = normalizeValues(input.dataColumns);
   const filters: Array<[string, string[]]> = [
     ["Nationality", normalizeValues(input.nationality)],
     ["Ethnicity", normalizeValues(input.ethnicity)],
@@ -208,6 +270,11 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     ["Booty Size", normalizeValues(input.bootySize)],
     ["Booty Shape", normalizeValues(input.bootyShape)],
     ["Age Group", normalizeValues(input.ageGroup)],
+    ["Professions", normalizeValues(input.professions)],
+    ["Sexuality", normalizeValues(input.sexuality)],
+    ["Hair Color", normalizeValues(input.hairColor)],
+    ["Eye Color", normalizeValues(input.eyeColor)],
+    ["Pubic Hair", normalizeValues(input.pubicHair)],
   ];
   let rows = data.filter((row) => {
     const performer = toPerformer(row);
@@ -224,17 +291,81 @@ export async function listPerformers(input: ListPerformersInput = {}) {
       )
     )
       return false;
-    return filters.every(
+    const matchesStandardFilters = filters.every(
       ([key, selected]) =>
         !selected.length ||
         selected.some((value) => {
           const rowValue = row[key as keyof PerformerRow];
           return (Array.isArray(rowValue) ? rowValue : [rowValue]).some(
             (item) =>
-              typeof item === "string" && item.toLocaleLowerCase() === value,
+              typeof item === "string" &&
+              item.trim().toLocaleLowerCase() === value,
           );
         }),
     );
+    if (!matchesStandardFilters) return false;
+
+    if (
+      selectedPerformances.length &&
+      !selectedPerformances.some((selected) =>
+        (row.Performances ?? []).some(
+          (performance) =>
+            performanceCategory(performance).toLocaleLowerCase() === selected,
+        ),
+      )
+    )
+      return false;
+
+    if (
+      selectedBirthplaces.length &&
+      !selectedBirthplaces.includes(
+        countryFromBirthplace(row.Birthplace)?.toLocaleLowerCase() ?? "",
+      )
+    )
+      return false;
+
+    if (
+      selectedSimpCity.length &&
+      !selectedSimpCity.some((site) => {
+        const field = simpCityFields[site];
+        const value = field ? row[field] : null;
+        return typeof value === "string" && Boolean(value.trim());
+      })
+    )
+      return false;
+
+    if (
+      selectedDataColumns.length &&
+      !selectedDataColumns.some((selectedColumn) => {
+        const column = profileDataFilterOptions.find(
+          (option) => option.toLocaleLowerCase() === selectedColumn,
+        );
+        if (!column) return false;
+        if (column === "Retired?") {
+          const yearsActive = row["Years active"] ?? "";
+          return /\b\d{4}\s*-\s*\d{4}\b/.test(yearsActive) &&
+            !/\bpresent\b/i.test(yearsActive);
+        }
+        if (column === "Active?")
+          return /\bpresent\b/i.test(row["Years active"] ?? "");
+        if (column === "Dead?")
+          return row.Died !== null && row.Died !== undefined;
+
+        const value = (row as unknown as Record<string, unknown>)[column];
+        if (column === "TeleSave?")
+          return value === true ||
+            (typeof value === "string" && value.trim().toLocaleLowerCase() === "yes");
+        if (typeof value === "string") return Boolean(value.trim());
+        if (Array.isArray(value))
+          return value.some(
+            (item) => typeof item === "string" && Boolean(item.trim()),
+          );
+        return value !== null && value !== undefined;
+      })
+    )
+      return false;
+
+    return true;
   });
 
   const categoryCounts = {
@@ -357,6 +488,26 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     pageSize,
     totalPages,
     categoryCounts,
+    filterOptions: {
+      professions: uniqueOptionValues(
+        data.flatMap((row) => row.Professions ?? []),
+      ),
+      sexuality: uniqueOptionValues(data.map((row) => row.Sexuality)),
+      hairColor: uniqueOptionValues(
+        data.flatMap((row) => row["Hair Color"] ?? []),
+      ),
+      eyeColor: uniqueOptionValues(data.map((row) => row["Eye Color"])),
+      pubicHair: uniqueOptionValues(
+        data.flatMap((row) => row["Pubic Hair"] ?? []),
+      ),
+      performances: uniqueOptionValues(
+        data.flatMap((row) => (row.Performances ?? []).map(performanceCategory)),
+      ),
+      birthplace: uniqueOptionValues(
+        data.map((row) => countryFromBirthplace(row.Birthplace)),
+      ),
+      simpCity: ["XXX", "OF", "Insta", "Celeb"],
+    },
   };
 }
 

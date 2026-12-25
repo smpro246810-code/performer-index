@@ -62,8 +62,12 @@ create table if not exists public."Performers" (
   "Other Sites" text[] null,
   "Last Simp Seen?" text null,
   "TeleSave?" boolean null,
+  "Died" text null,
   constraint "Performers_pkey" primary key (id)
 );
+
+alter table public."Performers"
+  add column if not exists "Died" text null;
 
 create table if not exists public."Scenes" (
   id uuid not null default gen_random_uuid(),

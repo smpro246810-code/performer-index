@@ -20,6 +20,7 @@ import {
   categoryBadgeLabels,
   categoryLabels,
   listPerformers,
+  profileDataFilterOptions,
   performerSortOptions,
   performerSlug,
   type Category,
@@ -63,6 +64,15 @@ function queryHref(
     bootySize: string[];
     bootyShape: string[];
     ageGroup: string[];
+    professions: string[];
+    sexuality: string[];
+    hairColor: string[];
+    eyeColor: string[];
+    pubicHair: string[];
+    performances: string[];
+    birthplace: string[];
+    simpCity: string[];
+    dataColumns: string[];
     sort: string;
     direction: string;
   },
@@ -178,7 +188,18 @@ async function DirectoryContent({
     bootySize: allValues(params.bootySize),
     bootyShape: allValues(params.bootyShape),
     ageGroup: allValues(params.ageGroup),
-    sort: performerSortOptions.includes(requestedSort as (typeof performerSortOptions)[number])
+    professions: allValues(params.professions),
+    sexuality: allValues(params.sexuality),
+    hairColor: allValues(params.hairColor),
+    eyeColor: allValues(params.eyeColor),
+    pubicHair: allValues(params.pubicHair),
+    performances: allValues(params.performances),
+    birthplace: allValues(params.birthplace),
+    simpCity: allValues(params.simpCity),
+    dataColumns: allValues(params.dataColumns),
+    sort: performerSortOptions.includes(
+      requestedSort as (typeof performerSortOptions)[number],
+    )
       ? requestedSort
       : "created_at",
     direction: firstValue(params.direction) === "desc" ? "desc" : "asc",
@@ -243,7 +264,7 @@ async function DirectoryContent({
               {activeCategory ? categoryLabels[activeCategory] : "All profiles"}
             </h2>
           </div>
-          <p className="result-count">
+          <p className="result-count" id="profile-result-count">
             <strong>{pageResult.total.toLocaleString()}</strong>{" "}
             {pageResult.total === 1 ? "profile" : "profiles"}
             {filters.q ? (
@@ -261,7 +282,7 @@ async function DirectoryContent({
               key={JSON.stringify({ ...filters, q: "" })}
               id="profile-filter-form"
               className="filter-bar"
-              action="/"
+              action="/#profile-result-count"
             >
               <TrackFormPending />
               {filters.category ? (
@@ -294,7 +315,16 @@ async function DirectoryContent({
                 filters.bootyType.length > 0 ||
                 filters.bootySize.length > 0 ||
                 filters.bootyShape.length > 0 ||
-                filters.ageGroup.length > 0 ? (
+                filters.ageGroup.length > 0 ||
+                filters.professions.length > 0 ||
+                filters.sexuality.length > 0 ||
+                filters.hairColor.length > 0 ||
+                filters.eyeColor.length > 0 ||
+                filters.pubicHair.length > 0 ||
+                filters.performances.length > 0 ||
+                filters.birthplace.length > 0 ||
+                filters.simpCity.length > 0 ||
+                filters.dataColumns.length > 0 ? (
                   <Link
                     className="search-clear"
                     href={queryHref(
@@ -313,6 +343,15 @@ async function DirectoryContent({
                         bootySize: [],
                         bootyShape: [],
                         ageGroup: [],
+                        professions: [],
+                        sexuality: [],
+                        hairColor: [],
+                        eyeColor: [],
+                        pubicHair: [],
+                        performances: [],
+                        birthplace: [],
+                        simpCity: [],
+                        dataColumns: [],
                       },
                       1,
                     )}
@@ -335,7 +374,7 @@ async function DirectoryContent({
               </fieldset>
 
               <fieldset className="filter-group filter-group--others">
-                <legend>Others</legend>
+                <legend>Profile Info</legend>
                 <div className="filter-group__fields">
                   <MultiSelectCombobox
                     label="Nationality"
@@ -354,13 +393,47 @@ async function DirectoryContent({
                     defaultValue={filters.ethnicity}
                   />
                   <MultiSelectCombobox
-                    label="Age"
-                    name="ageGroup"
-                    options={customOptions.ageGroup}
+                    label="Birthplace"
+                    name="birthplace"
+                    options={pageResult.filterOptions.birthplace}
                     preserveOptionText
-                    placeholder="Age"
-                    defaultValue={filters.ageGroup}
+                    placeholder="Birthplace"
+                    defaultValue={filters.birthplace}
                   />
+                  <div className="filter-group__fields filter-group__fields--profile-row">
+                    <MultiSelectCombobox
+                      label="Age"
+                      name="ageGroup"
+                      options={customOptions.ageGroup}
+                      preserveOptionText
+                      placeholder="Age"
+                      defaultValue={filters.ageGroup}
+                    />
+                    <MultiSelectCombobox
+                      label="Sexuality"
+                      name="sexuality"
+                      options={pageResult.filterOptions.sexuality}
+                      preserveOptionText
+                      placeholder="Sexuality"
+                      defaultValue={filters.sexuality}
+                    />
+                    <MultiSelectCombobox
+                      label="Profession"
+                      name="professions"
+                      options={pageResult.filterOptions.professions}
+                      preserveOptionText
+                      placeholder="Profession"
+                      defaultValue={filters.professions}
+                    />
+                    <MultiSelectCombobox
+                      label="Performances"
+                      name="performances"
+                      options={pageResult.filterOptions.performances}
+                      preserveOptionText
+                      placeholder="Performances"
+                      defaultValue={filters.performances}
+                    />
+                  </div>
                 </div>
               </fieldset>
               <fieldset className="filter-group filter-group--body">
@@ -450,12 +523,68 @@ async function DirectoryContent({
                   />
                 </div>
               </fieldset>
-              <div className="filter-bar__actions">
-                <ResetFiltersButton className="filter-reset" />
-                <button className="filter-submit" type="submit">
-                  Apply
-                </button>
-              </div>
+              <fieldset className="filter-group">
+                <legend>Appearance</legend>
+                <div className="filter-group__fields filter-group__fields--appearance-row">
+                  <MultiSelectCombobox
+                    label="Hair Color"
+                    name="hairColor"
+                    options={pageResult.filterOptions.hairColor}
+                    preserveOptionText
+                    placeholder="Hair Color"
+                    defaultValue={filters.hairColor}
+                  />
+                  <MultiSelectCombobox
+                    label="Eye Color"
+                    name="eyeColor"
+                    options={pageResult.filterOptions.eyeColor}
+                    preserveOptionText
+                    placeholder="Eye Color"
+                    defaultValue={filters.eyeColor}
+                  />
+                  <MultiSelectCombobox
+                    label="Pubic Hair"
+                    name="pubicHair"
+                    options={pageResult.filterOptions.pubicHair}
+                    preserveOptionText
+                    placeholder="Pubic Hair"
+                    defaultValue={filters.pubicHair}
+                  />
+                </div>
+              </fieldset>
+              <fieldset className="filter-group filter-group--simpcity">
+                <legend>SimpCity</legend>
+                <div className="filter-group__fields">
+                  <MultiSelectCombobox
+                    label="SimpCity"
+                    name="simpCity"
+                    options={pageResult.filterOptions.simpCity}
+                    preserveOptionText
+                    placeholder="SimpCity"
+                    defaultValue={filters.simpCity}
+                  />
+                </div>
+              </fieldset>
+              <fieldset className="filter-group filter-group--profile-data">
+                <legend>Profile Data</legend>
+                <div className="filter-group__fields filter-group__fields--profile-data-row">
+                  <MultiSelectCombobox
+                    label="Has Value"
+                    name="dataColumns"
+                    options={profileDataFilterOptions}
+                    preserveOptionText
+                    searchable={false}
+                    placeholder="Select fields"
+                    defaultValue={filters.dataColumns}
+                  />
+                  <div className="filter-bar__actions filter-bar__actions--profile-data">
+                    <ResetFiltersButton className="filter-reset" />
+                    <button className="filter-submit" type="submit">
+                      Apply
+                    </button>
+                  </div>
+                </div>
+              </fieldset>
             </Form>
           </MobileFilterPanel>
         </div>
