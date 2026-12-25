@@ -99,3 +99,27 @@ export async function updatePerformer(
   revalidatePath(`/performers/${id}`);
   redirect(`/performers/${id}`);
 }
+
+export type DeletePerformerState = { error?: string };
+
+export async function deletePerformer(
+  id: string,
+  _previousState: DeletePerformerState,
+  _formData: FormData,
+): Promise<DeletePerformerState> {
+  await requireEditor();
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("Performers")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { error: `Could not delete performer: ${error.message}` };
+  if (!data) return { error: "This performer could not be found. It may already have been deleted." };
+
+  revalidatePath("/");
+  redirect("/");
+}

@@ -4,6 +4,7 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { DetailImageSet } from "@/components/detail-image-set";
+import { DeletePerformerButton } from "@/components/delete-performer-button";
 import { ExpandableOtherNames } from "@/components/expandable-other-names";
 import { GridLoadingProvider } from "@/components/grid-loading";
 import { SceneGrid } from "@/components/scene-grid";
@@ -221,9 +222,15 @@ async function PerformerContent({
           <div className="detail-hero__title-row">
             <h1>{performer.name}</h1>
             {role === "editor" ? (
-              <Link className="performer-edit-link" href={`/performers/${performer.id}/edit`}>
-                Edit profile
-              </Link>
+              <div className="performer-profile-actions">
+                <Link className="performer-edit-link" href={`/performers/${performer.id}/edit`}>
+                  Edit profile
+                </Link>
+                <DeletePerformerButton
+                  performerId={performer.id}
+                  performerName={performer.name}
+                />
+              </div>
             ) : null}
           </div>
           <div className="detail-hero__sections">

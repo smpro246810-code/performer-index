@@ -213,14 +213,177 @@ select {
 
 .performer-edit-link:hover,
 .performer-edit-link:focus-visible {
-  background: rgb(255 255 255 / 13%);
-  border-color: rgb(255 255 255 / 75%);
-  color: #fff;
+  background: #f6f7f2;
+  border-color: #f6f7f2;
+  color: var(--forest);
 }
 
 .performer-edit-link:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
+}
+
+.performer-profile-actions {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.performer-delete-link {
+  background: transparent;
+  border: 1px solid rgb(255 255 255 / 38%);
+  border-radius: 4px;
+  color: #f4c5bc;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  min-height: 32px;
+  padding: 0 11px;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.performer-delete-link:hover,
+.performer-delete-link:focus-visible {
+  background: #f3d9d4;
+  border-color: #f3d9d4;
+  color: #7d2b22;
+}
+
+.performer-delete-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.performer-delete-dialog-backdrop {
+  align-items: center;
+  background: rgb(17 30 25 / 62%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  opacity: 1;
+  padding: 20px;
+  position: fixed;
+  z-index: 1000;
+  transition: opacity 180ms ease;
+}
+
+.performer-delete-dialog-backdrop.is-closing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.performer-delete-dialog {
+  background: #fbfcf8;
+  border: 1px solid #dfe3d9;
+  border-radius: 7px;
+  box-shadow: 0 20px 60px rgb(12 27 21 / 24%);
+  color: var(--foreground);
+  max-width: 440px;
+  padding: 24px;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+  width: 100%;
+}
+
+.performer-delete-dialog.is-closing {
+  opacity: 0;
+  transform: translateY(7px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .performer-delete-dialog-backdrop,
+  .performer-delete-dialog {
+    transition-duration: 1ms;
+  }
+}
+
+.performer-delete-dialog__eyebrow {
+  color: #a44c36;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin: 0 0 8px;
+}
+
+.performer-delete-dialog h2 {
+  color: var(--forest);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  font-weight: 400;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.performer-delete-dialog__message {
+  color: #68746d;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 12px 0 0;
+}
+
+.performer-delete-dialog__error {
+  background: #fff2ef;
+  border: 1px solid #e9c4ba;
+  border-radius: 4px;
+  color: #8c3826;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+}
+
+.performer-delete-dialog__actions {
+  display: flex;
+  gap: 9px;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.performer-delete-dialog__cancel,
+.performer-delete-dialog__confirm {
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+  min-height: 36px;
+  padding: 0 13px;
+}
+
+.performer-delete-dialog__cancel {
+  background: transparent;
+  border: 1px solid #d7ddd4;
+  color: #59665e;
+}
+
+.performer-delete-dialog__cancel:hover {
+  background: #eef0e9;
+}
+
+.performer-delete-dialog__confirm {
+  background: #a33d31;
+  border: 1px solid #a33d31;
+  color: #fff;
+}
+
+.performer-delete-dialog__confirm:hover {
+  background: #862d25;
+  border-color: #862d25;
+}
+
+.performer-delete-dialog__cancel:disabled,
+.performer-delete-dialog__confirm:disabled {
+  cursor: progress;
+  opacity: 0.65;
 }
 
 .performer-form {
