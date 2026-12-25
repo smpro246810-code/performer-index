@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "react-datepicker/dist/react-datepicker.css";
 
 :root {
   --background: #f4f3ef;
@@ -116,11 +117,356 @@ select {
   color: var(--forest);
 }
 
+.create-performer-link {
+  background: var(--forest);
+  border: 1px solid var(--forest);
+  border-radius: 4px;
+  color: white;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 10px 13px;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.create-performer-link:hover {
+  background: #245448;
+}
+
 .status-dot {
   background: #99b76e;
   border-radius: 50%;
   height: 7px;
   width: 7px;
+}
+
+.performer-create-page {
+  padding-bottom: 36px;
+}
+
+.site-shell.performer-create-page {
+  padding-inline: 14px;
+}
+
+.performer-create-page__heading {
+  margin: 22px auto 24px;
+  max-width: 1320px;
+}
+
+.performer-create-page__back {
+  color: #68746d;
+  display: inline-block;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.performer-create-page__back:hover,
+.performer-form__cancel:hover {
+  color: var(--forest);
+}
+
+.performer-create-page__heading .eyebrow {
+  margin-bottom: 10px;
+}
+
+.performer-create-page__heading h1 {
+  color: var(--forest);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 400;
+  letter-spacing: -1.7px;
+  margin: 0;
+}
+
+.performer-create-page__heading > p:last-child {
+  color: #68746d;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 6px 0 0;
+  max-width: 620px;
+}
+
+.performer-form {
+  margin: 0 auto;
+  max-width: 1320px;
+}
+
+.performer-form__layout {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.performer-form__body-row {
+  display: grid;
+  gap: 14px;
+  grid-column: span 12;
+  grid-template-columns: minmax(0, 0.77fr) repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+
+.performer-form__body-row > .performer-form__section {
+  grid-column: auto;
+}
+
+.performer-form__section {
+  background: #eef0e9;
+  border: 1px solid #dfe3d9;
+  border-radius: 6px;
+  grid-column: span 12;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 8px 10px 10px;
+}
+
+.performer-form__section legend {
+  color: var(--forest);
+  font-size: 12px;
+  font-weight: 650;
+  padding: 0 5px;
+}
+
+.performer-form__section--body .performer-form__grid {
+  grid-template-columns: 1fr;
+}
+
+.performer-form__section--simpcity .performer-form__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.performer-form__section--images-and-collections .performer-form__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.performer-form__section--boob .performer-form__grid,
+.performer-form__section--butt .performer-form__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.performer-form__body-row .performer-form__field input,
+.performer-form__body-row .performer-form__field select {
+  border-radius: 5px;
+  font-size: 12px;
+  min-height: 40px;
+  padding: 7px 10px;
+}
+
+.performer-form__body-row .performer-form__grid {
+  gap: 6px 9px;
+}
+
+.performer-form__grid {
+  display: grid;
+  gap: 7px 9px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.performer-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.performer-form__label {
+  color: #35423b;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.performer-form__label span {
+  color: #a44c36;
+}
+
+.performer-form__field input,
+.performer-form__field select,
+.performer-form__field textarea {
+  background: #fff;
+  border: 1px solid #dfe2da;
+  border-radius: 4px;
+  color: var(--foreground);
+  font-size: 11px;
+  min-height: 34px;
+  outline: none;
+  padding: 7px 8px;
+  width: 100%;
+}
+
+.performer-form__field input::placeholder,
+.performer-form__field textarea::placeholder,
+.performer-form__field .performer-form__date-input::placeholder {
+  color: #8b948e;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 1;
+}
+
+.performer-form__field .performer-form__select.is-placeholder {
+  color: #8b948e;
+  font-weight: 400;
+}
+
+.performer-form__field .performer-form__date-input {
+  background: #fff;
+  border: 1px solid #dfe2da;
+  border-radius: 4px;
+  color: var(--foreground);
+  font-size: 11px;
+  min-height: 34px;
+  outline: none;
+  padding: 7px 8px;
+  width: 100%;
+}
+
+.performer-form__field .performer-form__date-input:focus {
+  border-color: #648a70;
+  box-shadow: 0 0 0 2px rgb(100 138 112 / 13%);
+}
+
+.performer-form__field .react-datepicker-wrapper {
+  display: block;
+  width: 100%;
+}
+
+.react-datepicker {
+  border-color: var(--line);
+  box-shadow: 0 10px 28px rgb(23 60 52 / 13%);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12px;
+}
+
+.react-datepicker__header {
+  background: #f5f6f1;
+  border-bottom-color: var(--line);
+}
+
+.react-datepicker__current-month,
+.react-datepicker__day-name {
+  color: var(--forest);
+}
+
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background: var(--forest);
+  color: #fff;
+}
+
+.react-datepicker__day--selected:hover,
+.react-datepicker__day--keyboard-selected:hover {
+  background: #285b4d;
+}
+
+.react-datepicker__day:hover {
+  background: #e7efdf;
+}
+
+.performer-form__field textarea {
+  min-height: 58px;
+  resize: vertical;
+}
+
+.performer-form__field input:focus,
+.performer-form__field select:focus,
+.performer-form__field textarea:focus {
+  border-color: #648a70;
+  box-shadow: 0 0 0 2px rgb(100 138 112 / 13%);
+}
+
+.performer-form__field small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.performer-form__field-error {
+  color: #b42318 !important;
+  font-size: 10px !important;
+  font-weight: 600;
+}
+
+.performer-form__field input[aria-invalid="true"],
+.performer-form__field select[aria-invalid="true"],
+.performer-form__field textarea[aria-invalid="true"],
+.performer-form__field .performer-form__date-input[aria-invalid="true"] {
+  border-color: #d92d20;
+  box-shadow: 0 0 0 1px rgb(217 45 32 / 10%);
+}
+
+.performer-form__field > div[aria-invalid="true"] .multi-select-combobox__trigger {
+  border-color: #d92d20;
+  box-shadow: 0 0 0 1px rgb(217 45 32 / 10%);
+}
+
+.performer-form__error {
+  background: #fff2ef;
+  border: 1px solid #e9c4ba;
+  border-radius: 4px;
+  color: #8c3826;
+  font-size: 11px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+}
+
+.performer-form__actions {
+  align-items: center;
+  display: flex;
+  gap: 17px;
+  justify-content: flex-end;
+  padding-top: 20px;
+}
+
+.performer-form__cancel {
+  color: #68746d;
+  font-size: 12px;
+}
+
+.performer-form__save {
+  background: var(--forest);
+  border: 1px solid var(--forest);
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+  min-height: 36px;
+  padding: 0 15px;
+}
+
+.performer-form__save:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+@media (max-width: 900px) {
+  .performer-form__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+@media (max-width: 560px) {
+  .performer-create-page__heading {
+    margin-top: 18px;
+  }
+
+  .performer-form__section {
+    padding: 7px 8px 9px;
+  }
+
+  .performer-form__body-row {
+    grid-template-columns: repeat(3, minmax(250px, 1fr));
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .performer-form__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .create-performer-link {
+    font-size: 10px;
+    padding: 9px;
+  }
 }
 
 .hero {

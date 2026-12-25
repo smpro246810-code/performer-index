@@ -8,6 +8,7 @@ type MultiSelectComboboxProps = {
   name: string;
   options: readonly string[];
   placeholder: string;
+  searchPlaceholder?: string;
   defaultValue: string[];
   stripNumericSuffix?: boolean;
   disabled?: boolean;
@@ -20,6 +21,7 @@ export function MultiSelectCombobox({
   name,
   options,
   placeholder,
+  searchPlaceholder = "Search options...",
   defaultValue,
   stripNumericSuffix = false,
   disabled = false,
@@ -235,7 +237,7 @@ export function MultiSelectCombobox({
               ref={searchRef}
               type="search"
               value={search}
-              placeholder="Search options..."
+              placeholder={searchPlaceholder}
               onChange={(event) => setSearch(event.currentTarget.value)}
               onKeyDown={(event) => {
                 if (event.key === "Escape") {

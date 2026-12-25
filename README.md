@@ -1,6 +1,6 @@
 # Performer Index
 
-A private, read-only directory built with Next.js and Supabase. The app reads performer records from the `performer_directory` view and requires a Supabase Auth account to use the directory.
+A private performer and scene directory built with Next.js and Supabase. The app reads from `Performers`, `Scenes`, `ScenePerformers`, and `Custom Options`, and requires a Supabase Auth account.
 
 ## Requirements
 
@@ -11,12 +11,13 @@ A private, read-only directory built with Next.js and Supabase. The app reads pe
 
 ### New database
 
-1. In the Supabase SQL Editor, run [`schema.sql`](./schema.sql) to create the tables and initial schema.
-2. Run [`supabase/performer-access.sql`](./supabase/performer-access.sql). It configures the read-only view and search function, removes anonymous access, enables row level security (RLS) on all three performer tables, and grants signed-in users read access.
+1. In the Supabase SQL Editor, run [`supabase/three-table-schema.sql`](./supabase/three-table-schema.sql). It creates the four tables and applies the supplied Viewer/Editor RLS allowlist.
+2. Confirm the Viewer and Editor UUIDs in that script match the users in Supabase Authentication. The SQL grants the second UUID full write access; the first UUID is read-only.
 
 ### Existing database
 
-Run [`supabase/performer-access.sql`](./supabase/performer-access.sql) in the SQL Editor. It can be run again to reapply the access rules and policies.
+Run [`supabase/three-table-schema.sql`](./supabase/three-table-schema.sql) in the SQL Editor. It creates any missing tables and reapplies the access rules and policies.
+If `Custom Options` already exists, you can apply only its read policy with [`supabase/custom-options-access.sql`](./supabase/custom-options-access.sql).
 
 ### Create a private sign-in
 
@@ -27,10 +28,9 @@ Run [`supabase/performer-access.sql`](./supabase/performer-access.sql) in the SQ
 ## Database access model
 
 - Anonymous database access is revoked.
-- RLS is enabled on `Pornstars`, `OF Models`, and `Celebs`.
-- The RLS policies allow `SELECT` for the `authenticated` role. No insert, update, or delete access is granted by the setup script.
-- The policy allows **every signed-in Supabase user** to read all performer rows. Keep public sign-ups disabled and only create accounts for trusted users.
-- For a single-account allowlist, replace each policy's `using (true)` condition with `using (auth.uid() = 'YOUR-USER-UUID'::uuid)`. Get the UUID from **Authentication → Users** and apply the same condition to all three tables. This makes the database enforce the account restriction even if another account is created later.
+- RLS is enabled on `Performers`, `Scenes`, and `ScenePerformers`.
+- The Viewer UUID can only read rows; the Editor UUID can read, insert, update, and delete rows. The Editor is the admin account for database access.
+- Other authenticated users are denied access by these policies. Keep public sign-ups disabled and ensure the UUID allowlist matches the intended accounts.
 
 The app also checks the signed-in session before querying Supabase. Keep both the app auth check and the database RLS rules in place; the database rules protect data even if a request bypasses the UI.
 

@@ -25,6 +25,7 @@ import {
   type Performer,
 } from "@/lib/performers";
 import { getImageSource } from "@/lib/image-urls";
+import { getCurrentRole } from "@/lib/auth/roles";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -900,7 +901,8 @@ function DirectoryFallback() {
   );
 }
 
-export default function Home({ searchParams }: { searchParams: SearchParams }) {
+export default async function Home({ searchParams }: { searchParams: SearchParams }) {
+  const role = await getCurrentRole();
   return (
     <main className="site-shell">
       <header className="site-header">
@@ -913,6 +915,11 @@ export default function Home({ searchParams }: { searchParams: SearchParams }) {
           </span>
         </Link>
         <div className="header-note">
+          {role === "editor" ? (
+            <Link className="create-performer-link" href="/performers/new">
+              Create performer
+            </Link>
+          ) : null}
           <form action={signOut}>
             <button className="sign-out-button" type="submit">
               Sign out

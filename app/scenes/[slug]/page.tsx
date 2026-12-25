@@ -115,11 +115,12 @@ async function SceneDetailContent({
   );
   const metadataValue = (label: string) =>
     displayValue(scene.metadata?.[label]);
-  const leftMetadataLabels = ["Video Link", "Pics Set"];
+  const leftMetadataLabels = ["Video Links", "Picture Sets", "Thumbnail URLs"];
   const rightMetadataLabels = [
-    "Original URL",
+    "Source URL",
     "Data18/IAFD URL",
-    "Data18 Trailer URL",
+    "Video Quality",
+    "Telegram Link",
   ];
   const renderMetadataField = (label: string) => {
     const value = metadataValue(label);
