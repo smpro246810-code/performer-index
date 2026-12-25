@@ -1304,6 +1304,25 @@ select {
   position: relative;
 }
 
+.scene-searchable-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+
+.scene-searchable-select .multi-select-combobox__control.is-invalid {
+  border-color: #b7443c;
+}
+
+.scene-searchable-select__check {
+  color: var(--forest);
+  display: inline-flex;
+  flex: 0 0 15px;
+  font-size: 12px;
+  justify-content: center;
+  width: 15px;
+}
+
 .multi-select-combobox:focus-within {
   z-index: 30;
 }

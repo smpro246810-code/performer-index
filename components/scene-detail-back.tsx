@@ -11,7 +11,7 @@ type SceneReturnPosition = {
   scrollY: number;
 };
 
-function readSceneReturnPosition(): SceneReturnPosition | null {
+export function readSceneReturnPosition(): SceneReturnPosition | null {
   try {
     const value = sessionStorage.getItem(sceneReturnStorageKey);
     if (!value) return null;
@@ -67,9 +67,11 @@ export function SceneCardLink({
 export function SceneDetailBack({
   href,
   children,
+  className = "scene-detail__back text-link",
 }: {
   href: string;
   children: ReactNode;
+  className?: string;
 }) {
   const router = useRouter();
 
@@ -94,13 +96,48 @@ export function SceneDetailBack({
 
   return (
     <Link
-      className="scene-detail__back text-link"
+      className={className}
       href={href}
       onClick={handleClick}
     >
       {children}
     </Link>
   );
+}
+
+export function SceneCreateLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className: string;
+  children: ReactNode;
+}) {
+  function rememberPosition(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) return;
+
+    try {
+      sessionStorage.setItem(
+        sceneReturnStorageKey,
+        JSON.stringify({
+          href: `${window.location.pathname}${window.location.search}${window.location.hash}`,
+          scrollY: window.scrollY,
+        } satisfies SceneReturnPosition),
+      );
+    } catch {
+      // Navigation still works if the browser blocks session storage.
+    }
+  }
+
+  return <Link className={className} href={href} onClick={rememberPosition}>{children}</Link>;
 }
 
 export function SceneScrollRestoration() {

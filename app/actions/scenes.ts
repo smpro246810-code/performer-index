@@ -38,6 +38,28 @@ export async function createScene(
   if (!mainPerformer) return { error: "The selected performer could not be found." };
   const performerIds = [values.performerId];
   const supabase = await createClient();
+  if (values.studio.trim()) {
+    const { data: distributor, error: distributorError } = await supabase
+      .from("Distributor Options")
+      .select("ID")
+      .eq("Distributor", values.studio.trim())
+      .limit(1)
+      .maybeSingle();
+    if (distributorError) return { error: `Could not validate Network/Studio: ${distributorError.message}` };
+    if (!distributor) return { error: "Choose a Network/Studio from the available options." };
+  }
+  if (values.site.trim()) {
+    if (!values.studio.trim()) return { error: "Choose a Network/Studio before choosing a Site/Webserie." };
+    const { data: studio, error: studioError } = await supabase
+      .from("Network Studio Options")
+      .select("ID")
+      .eq("Distributor", values.studio.trim())
+      .eq("Studio", values.site.trim())
+      .limit(1)
+      .maybeSingle();
+    if (studioError) return { error: `Could not validate Site/Webserie: ${studioError.message}` };
+    if (!studio) return { error: "Choose a Site/Webserie mapped to the selected Network/Studio." };
+  }
   const { data: performers, error: performerError } = await supabase.from("Performers").select("id").in("id", performerIds);
   if (performerError) return { error: `Could not validate performers: ${performerError.message}` };
   if ((performers?.length ?? 0) !== performerIds.length) return { error: "One or more selected performers could not be found." };
@@ -73,6 +95,18 @@ export async function createScene(
 
   const categoryPath = { pornstars: "pornstar", "of-models": "model", celebrities: "celeb" }[mainPerformer.category];
   const profilePath = `/${categoryPath}/${performerSlug(mainPerformer.name)}`;
+  const requestedReturn = formData.get("returnTo");
+  let returnHref = `${profilePath}#scenes`;
+  if (typeof requestedReturn === "string" && requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")) {
+    try {
+      const candidate = new URL(requestedReturn, "https://profile-viewer.local");
+      if (candidate.origin === "https://profile-viewer.local" && candidate.pathname === profilePath) {
+        returnHref = `${candidate.pathname}${candidate.search}${candidate.hash}`;
+      }
+    } catch {
+      // Keep the performer scenes fallback for malformed return URLs.
+    }
+  }
   revalidatePath(profilePath);
-  redirect(`${profilePath}#scenes`);
+  redirect(returnHref);
 }

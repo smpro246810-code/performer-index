@@ -1,8 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CreateSceneForm } from "@/components/create-scene-form";
 import { requireEditor } from "@/lib/auth/roles";
 import { getPerformerById, performerSlug } from "@/lib/performers";
+import { getSceneDropdownOptions } from "@/lib/scene-options";
+import { SceneDetailBack } from "@/components/scene-detail-back";
 
 export default async function NewScenePage({
   searchParams,
@@ -17,6 +18,7 @@ export default async function NewScenePage({
   if (!performerId) notFound();
   const performer = await getPerformerById(performerId);
   if (!performer) notFound();
+  const sceneOptions = await getSceneDropdownOptions();
 
   const categoryPath = {
     pornstars: "pornstar",
@@ -27,9 +29,9 @@ export default async function NewScenePage({
   return (
     <main className="site-shell scene-create-page">
       <header className="scene-create-heading">
-        <Link className="scene-create-back" href={`${profilePath}#scenes`}>
+        <SceneDetailBack className="scene-create-back" href={`${profilePath}#scenes`}>
           ← Back to {performer.name}’s scenes
-        </Link>
+        </SceneDetailBack>
         {/* <p className="eyebrow eyebrow--muted">SCENE WORKSPACE</p> */}
         <h1>Create scene</h1>
         <p>Enter the scene details below. {performer.name} will be linked as the main performer automatically.</p>
@@ -37,6 +39,8 @@ export default async function NewScenePage({
       <CreateSceneForm
         performerId={performer.id}
         cancelHref={`${profilePath}#scenes`}
+        distributors={sceneOptions.distributors}
+        studiosByDistributor={sceneOptions.studiosByDistributor}
       />
     </main>
   );

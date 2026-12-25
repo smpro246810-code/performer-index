@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { startTransition, useActionState } from "react";
 import { Controller, useForm, type Control, type FieldErrors, type UseFormRegister } from "react-hook-form";
 import { createScene } from "@/app/actions/scenes";
+import { SearchableSelect } from "@/components/searchable-select";
+import { readSceneReturnPosition } from "@/components/scene-detail-back";
 import { sceneFormSections, type SceneFormField } from "@/lib/scene-form-fields";
 import { sceneFormSchema, type SceneFormValues } from "@/lib/scene-form-schema";
 
@@ -45,11 +47,19 @@ function FieldControl({
   register,
   control,
   errors,
+  distributors,
+  studios,
+  selectedDistributor,
+  onDistributorChange,
 }: {
   field: SceneFormField;
   register: UseFormRegister<SceneFormValues>;
   control: Control<SceneFormValues>;
   errors: FieldErrors<SceneFormValues>;
+  distributors: readonly string[];
+  studios: readonly string[];
+  selectedDistributor: string;
+  onDistributorChange: (value: string) => void;
 }) {
   const id = `scene-${field.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const error = field.kind === "duration"
@@ -102,15 +112,15 @@ function FieldControl({
     input = (
       <div className="scene-duration-inputs">
         <div className="scene-duration-part">
-          <input id={id} {...register("durationHours")} type="number" min="0" step="1" aria-label="Duration hours" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
+          <input id={id} {...register("durationHours")} type="number" min="0" step="1" placeholder="hours" aria-label="Duration hours" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
           <span>hr</span>
         </div>
         <div className="scene-duration-part">
-          <input {...register("durationMinutes")} type="number" min="0" max="59" step="1" aria-label="Duration minutes" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
+          <input {...register("durationMinutes")} type="number" min="0" max="59" step="1" placeholder="minutes" aria-label="Duration minutes" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
           <span>min</span>
         </div>
         <div className="scene-duration-part">
-          <input {...register("durationSeconds")} type="number" min="0" max="59" step="1" aria-label="Duration seconds" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
+          <input {...register("durationSeconds")} type="number" min="0" max="59" step="1" placeholder="seconds" aria-label="Duration seconds" aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} />
           <span>sec</span>
         </div>
       </div>
@@ -136,6 +146,36 @@ function FieldControl({
             <option value="true">Yes</option>
             <option value="false">No</option>
           </select>
+        )}
+      />
+    );
+  } else if (field.name === "studio" || field.name === "site") {
+    const name = field.name;
+    const options = name === "studio" ? distributors : studios;
+    input = (
+      <Controller
+        name={name}
+        control={control}
+        render={({ field: selectField }) => (
+          <SearchableSelect
+            id={id}
+            label={sceneFieldLabels[name]}
+            value={selectField.value}
+            options={options}
+            placeholder={name === "site" && !selectedDistributor
+              ? "Select Network/Studio first"
+              : name === "site" && !studios.length
+                ? "No studios available"
+                : sceneFieldLabels[name]}
+            searchPlaceholder={`Search ${sceneFieldLabels[name]}...`}
+            disabled={name === "site" && !studios.length}
+            invalid={Boolean(error)}
+            describedBy={error ? `${id}-error` : undefined}
+            onChange={(value) => {
+              selectField.onChange(value);
+              if (name === "studio") onDistributorChange(value);
+            }}
+          />
         )}
       />
     );
@@ -186,16 +226,22 @@ const defaultValues: SceneFormValues = {
 export function CreateSceneForm({
   performerId,
   cancelHref,
+  distributors,
+  studiosByDistributor,
 }: {
   performerId: string;
   cancelHref: string;
+  distributors: string[];
+  studiosByDistributor: Record<string, string[]>;
 }) {
   const [state, formAction, pending] = useActionState(createScene, {});
-  const { register, control, handleSubmit, formState: { errors } } = useForm<SceneFormValues>({
+  const { register, control, handleSubmit, setValue, watch, formState: { errors } } = useForm<SceneFormValues>({
     resolver: zodResolver(sceneFormSchema),
     defaultValues: { ...defaultValues, performerId },
     mode: "onBlur",
   });
+  const selectedDistributor = watch("studio");
+  const studios = selectedDistributor ? studiosByDistributor[selectedDistributor] ?? [] : [];
 
   const submitValidForm = (values: SceneFormValues) => {
     const formData = new FormData();
@@ -203,6 +249,8 @@ export function CreateSceneForm({
       if (Array.isArray(value)) value.forEach((item) => formData.append(name, item));
       else formData.set(name, value);
     }
+    const savedReturn = readSceneReturnPosition();
+    if (savedReturn) formData.set("returnTo", savedReturn.href);
     startTransition(() => formAction(formData));
   };
 
@@ -215,7 +263,17 @@ export function CreateSceneForm({
             <legend>{section.title}</legend>
             <div className="performer-form__grid">
               {section.fields.map((field) => (
-                <FieldControl key={field.name} field={field} register={register} control={control} errors={errors} />
+                <FieldControl
+                  key={field.name}
+                  field={field}
+                  register={register}
+                  control={control}
+                  errors={errors}
+                  distributors={distributors}
+                  studios={studios}
+                  selectedDistributor={selectedDistributor}
+                  onDistributorChange={() => setValue("site", "", { shouldValidate: true })}
+                />
               ))}
             </div>
           </fieldset>
