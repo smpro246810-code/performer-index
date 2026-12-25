@@ -75,7 +75,10 @@ function teleLabelFromForm(values: SceneFormValues, mainPerformerName: string) {
     .filter(Boolean);
   const uniquePerformers = [
     ...new Map(
-      performers.map((name) => [name.normalize("NFKC").toLocaleLowerCase(), name]),
+      performers.map((name) => [
+        name.normalize("NFKC").toLocaleLowerCase(),
+        name,
+      ]),
     ).values(),
   ];
   const performerPart = uniquePerformers.join(" & ");
@@ -140,7 +143,10 @@ async function ensureSceneIdentity(
     .select("Name, Title")
     .eq("id", sceneId)
     .maybeSingle();
-  if (error) return { error: `Could not verify saved scene name and title: ${error.message}` };
+  if (error)
+    return {
+      error: `Could not verify saved scene name and title: ${error.message}`,
+    };
   if (!scene) return { error: "The saved scene could not be found." };
   if (scene.Name === expectedName && scene.Title === expectedTitle) return {};
 
@@ -151,9 +157,18 @@ async function ensureSceneIdentity(
     .select("Name, Title")
     .maybeSingle();
   if (correctionError)
-    return { error: `Could not correct saved scene name and title: ${correctionError.message}` };
-  if (!correctedScene || correctedScene.Name !== expectedName || correctedScene.Title !== expectedTitle)
-    return { error: "The database did not save the main performer name and scene title in their expected columns." };
+    return {
+      error: `Could not correct saved scene name and title: ${correctionError.message}`,
+    };
+  if (
+    !correctedScene ||
+    correctedScene.Name !== expectedName ||
+    correctedScene.Title !== expectedTitle
+  )
+    return {
+      error:
+        "The database did not save the main performer name and scene title in their expected columns.",
+    };
 
   return {};
 }

@@ -328,9 +328,7 @@ export async function getScenesForPerformer(
           : sort === "title"
             ? a.Title.localeCompare(b.Title)
             : sort === "release-date"
-              ? (a["Release Date"] ?? "").localeCompare(
-                  b["Release Date"] ?? "",
-                )
+              ? (a["Release Date"] ?? "").localeCompare(b["Release Date"] ?? "")
               : (a.Duration ?? -1) - (b.Duration ?? -1);
     return result * direction;
   });
@@ -356,13 +354,19 @@ export async function getScenesForPerformer(
     sort,
     available: true,
     filterOptions: {
-      ...Object.fromEntries(
-        Object.entries(optionSets).map(([key, valuesSet]) => [
-          key,
-          [...valuesSet].sort((a, b) => a.localeCompare(b)),
-        ]),
+      maleTagPartner: [...optionSets.maleTagPartner].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+      femaleTagPartner: [...optionSets.femaleTagPartner].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+      networkStudio: [...optionSets.networkStudio].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+      siteWebserie: [...optionSets.siteWebserie].sort((a, b) =>
+        a.localeCompare(b),
       ),
       dataColumns: sceneDataFilterOptions,
-    } as SceneFilterOptions,
+    } satisfies SceneFilterOptions,
   };
 }

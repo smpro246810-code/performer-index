@@ -76,7 +76,24 @@ export const profileDataFilterOptions = [
   "TNAFlix",
 ] as const;
 
-const cupSizeOrder = ["AA", "A", "B", "C", "D", "DD", "E", "F", "FF", "G", "GG", "H", "HH", "J", "JJ", "K"];
+const cupSizeOrder = [
+  "AA",
+  "A",
+  "B",
+  "C",
+  "D",
+  "DD",
+  "E",
+  "F",
+  "FF",
+  "G",
+  "GG",
+  "H",
+  "HH",
+  "J",
+  "JJ",
+  "K",
+];
 
 function braSize(value: string | null): number | null {
   const match = value?.match(/\d+/);
@@ -88,7 +105,9 @@ function cupSize(value: string | null): number | null {
   const normalized = value.toUpperCase();
   const cup = [...cupSizeOrder]
     .sort((first, second) => second.length - first.length)
-    .find((size) => new RegExp(`(?:^|[^A-Z])${size}(?=$|[^A-Z])`).test(normalized));
+    .find((size) =>
+      new RegExp(`(?:^|[^A-Z])${size}(?=$|[^A-Z])`).test(normalized),
+    );
   return cup ? cupSizeOrder.indexOf(cup) : null;
 }
 export type Performer = {
@@ -191,7 +210,10 @@ function normalizeValues(values: string[] | undefined) {
 
 function countryFromBirthplace(value: string | null): string | null {
   if (!value) return null;
-  const parts = value.split(",").map((part) => part.trim()).filter(Boolean);
+  const parts = value
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
   return parts.at(-1) ?? null;
 }
 
@@ -199,7 +221,9 @@ function performanceCategory(value: string): string {
   return value.split(":", 1)[0].trim();
 }
 
-function uniqueOptionValues(values: Array<string | null | undefined>): string[] {
+function uniqueOptionValues(
+  values: Array<string | null | undefined>,
+): string[] {
   const seen = new Set<string>();
   const options: string[] = [];
   for (const value of values) {
@@ -343,8 +367,10 @@ export async function listPerformers(input: ListPerformersInput = {}) {
         if (!column) return false;
         if (column === "Retired?") {
           const yearsActive = row["Years active"] ?? "";
-          return /\b\d{4}\s*-\s*\d{4}\b/.test(yearsActive) &&
-            !/\bpresent\b/i.test(yearsActive);
+          return (
+            /\b\d{4}\s*-\s*\d{4}\b/.test(yearsActive) &&
+            !/\bpresent\b/i.test(yearsActive)
+          );
         }
         if (column === "Active?")
           return /\bpresent\b/i.test(row["Years active"] ?? "");
@@ -353,8 +379,11 @@ export async function listPerformers(input: ListPerformersInput = {}) {
 
         const value = (row as unknown as Record<string, unknown>)[column];
         if (column === "TeleSave?")
-          return value === true ||
-            (typeof value === "string" && value.trim().toLocaleLowerCase() === "yes");
+          return (
+            value === true ||
+            (typeof value === "string" &&
+              value.trim().toLocaleLowerCase() === "yes")
+          );
         if (typeof value === "string") return Boolean(value.trim());
         if (Array.isArray(value))
           return value.some(
@@ -396,16 +425,28 @@ export async function listPerformers(input: ListPerformersInput = {}) {
 
     switch (sort) {
       case "created_at":
-        comparison = compareNullable(first.created_at, second.created_at, (a, b) => a.localeCompare(b));
+        comparison = compareNullable(
+          first.created_at,
+          second.created_at,
+          (a, b) => a.localeCompare(b),
+        );
         break;
       case "updated_at":
-        comparison = compareNullable(first.updated_at, second.updated_at, (a, b) => a.localeCompare(b));
+        comparison = compareNullable(
+          first.updated_at,
+          second.updated_at,
+          (a, b) => a.localeCompare(b),
+        );
         break;
       case "name":
         comparison = first.Name.localeCompare(second.Name) * direction;
         break;
       case "rating":
-        comparison = compareNullable(first.Rating, second.Rating, (a, b) => a - b);
+        comparison = compareNullable(
+          first.Rating,
+          second.Rating,
+          (a, b) => a - b,
+        );
         break;
       case "rank":
         comparison = compareNullable(first.Rank, second.Rank, (a, b) => a - b);
@@ -435,10 +476,18 @@ export async function listPerformers(input: ListPerformersInput = {}) {
         );
         break;
       case "height":
-        comparison = compareNullable(first.Height, second.Height, (a, b) => a - b);
+        comparison = compareNullable(
+          first.Height,
+          second.Height,
+          (a, b) => a - b,
+        );
         break;
       case "weight":
-        comparison = compareNullable(first.Weight, second.Weight, (a, b) => a - b);
+        comparison = compareNullable(
+          first.Weight,
+          second.Weight,
+          (a, b) => a - b,
+        );
         break;
       case "bra-size":
         comparison = compareNullable(
@@ -501,7 +550,9 @@ export async function listPerformers(input: ListPerformersInput = {}) {
         data.flatMap((row) => row["Pubic Hair"] ?? []),
       ),
       performances: uniqueOptionValues(
-        data.flatMap((row) => (row.Performances ?? []).map(performanceCategory)),
+        data.flatMap((row) =>
+          (row.Performances ?? []).map(performanceCategory),
+        ),
       ),
       birthplace: uniqueOptionValues(
         data.map((row) => countryFromBirthplace(row.Birthplace)),

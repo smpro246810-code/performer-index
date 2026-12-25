@@ -66,8 +66,8 @@ export function DebouncedSearchInput({
       name="q"
       value={value}
       onChange={(event) => setValue(event.currentTarget.value)}
-      placeholder="Search names and aliases..."
-      aria-label="Search performer names and other names"
+      placeholder="Search performer names"
+      aria-label="Search performer names"
     />
   );
 }

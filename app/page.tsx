@@ -577,7 +577,7 @@ async function DirectoryContent({
                     placeholder="Select fields"
                     defaultValue={filters.dataColumns}
                   />
-                  <div className="filter-bar__actions filter-bar__actions--profile-data">
+                  <div className="filter-bar__actions filter-bar__actions--profile-data filter-bar__actions--profile-data-desktop">
                     <ResetFiltersButton className="filter-reset" />
                     <button className="filter-submit" type="submit">
                       Apply
@@ -585,6 +585,12 @@ async function DirectoryContent({
                   </div>
                 </div>
               </fieldset>
+              <div className="filter-bar__actions filter-bar__actions--profile-data-mobile">
+                <ResetFiltersButton className="filter-reset" />
+                <button className="filter-submit" type="submit">
+                  Apply
+                </button>
+              </div>
             </Form>
           </MobileFilterPanel>
         </div>

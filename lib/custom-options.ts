@@ -20,7 +20,12 @@ function optionValues(values: Array<string | null | undefined>): string[] {
   const unique = new Set<string>();
   const options: string[] = [];
   for (const value of values) {
-    if (value === null || value === undefined || !value.trim() || unique.has(value))
+    if (
+      value === null ||
+      value === undefined ||
+      !value.trim() ||
+      unique.has(value)
+    )
       continue;
     unique.add(value);
     options.push(value);
