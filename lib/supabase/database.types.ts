@@ -130,12 +130,44 @@ type NetworkStudioOptionRow = {
 export type Database = {
   public: {
     Tables: {
-      Performers: { Row: PerformerRow; Insert: Partial<PerformerRow> & Pick<PerformerRow, "Name" | "Category">; Update: Partial<PerformerRow>; Relationships: [] };
-      Scenes: { Row: SceneRow; Insert: Partial<SceneRow> & Pick<SceneRow, "Name" | "Title">; Update: Partial<SceneRow>; Relationships: [] };
-      ScenePerformers: { Row: { scene_id: string; performer_id: string }; Insert: { scene_id: string; performer_id: string }; Update: Partial<{ scene_id: string; performer_id: string }>; Relationships: [] };
-      "Custom Options": { Row: CustomOptionsRow; Insert: CustomOptionsRow; Update: Partial<CustomOptionsRow>; Relationships: [] };
-      "Distributor Options": { Row: DistributorOptionRow; Insert: Partial<DistributorOptionRow> & Pick<DistributorOptionRow, "ID">; Update: Partial<DistributorOptionRow>; Relationships: [] };
-      "Network Studio Options": { Row: NetworkStudioOptionRow; Insert: Partial<NetworkStudioOptionRow> & Pick<NetworkStudioOptionRow, "ID">; Update: Partial<NetworkStudioOptionRow>; Relationships: [] };
+      Performers: {
+        Row: PerformerRow;
+        Insert: Partial<PerformerRow> & Pick<PerformerRow, "Name" | "Category">;
+        Update: Partial<PerformerRow>;
+        Relationships: [];
+      };
+      Scenes: {
+        Row: SceneRow;
+        Insert: Partial<SceneRow> & Pick<SceneRow, "Name" | "Title">;
+        Update: Partial<SceneRow>;
+        Relationships: [];
+      };
+      ScenePerformers: {
+        Row: { scene_id: string; performer_id: string };
+        Insert: { scene_id: string; performer_id: string };
+        Update: Partial<{ scene_id: string; performer_id: string }>;
+        Relationships: [];
+      };
+      "Custom Options": {
+        Row: CustomOptionsRow;
+        Insert: CustomOptionsRow;
+        Update: Partial<CustomOptionsRow>;
+        Relationships: [];
+      };
+      "Distributor Options": {
+        Row: DistributorOptionRow;
+        Insert: Partial<DistributorOptionRow> &
+          Pick<DistributorOptionRow, "ID">;
+        Update: Partial<DistributorOptionRow>;
+        Relationships: [];
+      };
+      "Network Studio Options": {
+        Row: NetworkStudioOptionRow;
+        Insert: Partial<NetworkStudioOptionRow> &
+          Pick<NetworkStudioOptionRow, "ID">;
+        Update: Partial<NetworkStudioOptionRow>;
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: { [_ in never]: never };

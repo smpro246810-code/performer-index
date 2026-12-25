@@ -48,7 +48,9 @@ export const sceneFormSections: SceneFormSection[] = [
 ];
 
 export const sceneFormFieldNames = sceneFormSections.flatMap((section) =>
-  section.fields.flatMap((field) => field.kind === "duration"
-    ? ["durationHours", "durationMinutes", "durationSeconds"]
-    : [field.name]),
+  section.fields.flatMap((field) =>
+    field.kind === "duration"
+      ? ["durationHours", "durationMinutes", "durationSeconds"]
+      : [field.name],
+  ),
 );

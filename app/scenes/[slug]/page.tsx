@@ -2,7 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
-import { SceneDetailBack, SceneReturnLink, SceneScrollRestoration } from "@/components/scene-detail-back";
+import {
+  SceneDetailBack,
+  SceneReturnLink,
+  SceneScrollRestoration,
+} from "@/components/scene-detail-back";
 import { DeleteSceneButton } from "@/components/delete-scene-button";
 import { SceneDetailSkeleton } from "@/components/scene-detail-skeleton";
 import { SceneThumbnail } from "@/components/scene-thumbnail";
@@ -107,9 +111,8 @@ async function SceneDetailContent({
         .map((name) => [name.toLocaleLowerCase(), name] as const),
     ).values(),
   ];
-  const directoryPerformers = await findPerformerDirectoryEntries(
-    listedPerformers,
-  );
+  const directoryPerformers =
+    await findPerformerDirectoryEntries(listedPerformers);
   const directoryPerformersByName = new Map(
     directoryPerformers.map((entry) => [
       entry.name.trim().toLocaleLowerCase(),
@@ -166,7 +169,8 @@ async function SceneDetailContent({
       <SceneScrollRestoration />
       <div className="scene-detail__toolbar">
         <SceneDetailBack href={`/${categoryPaths[category]}/${performerSlug}`}>
-        <span aria-hidden="true">←</span> Back to {performer.name}&apos;s scenes
+          <span aria-hidden="true">←</span> Back to {performer.name}&apos;s
+          scenes
         </SceneDetailBack>
         {role === "editor" ? (
           <div className="scene-detail__actions">

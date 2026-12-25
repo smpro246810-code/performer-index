@@ -128,7 +128,9 @@ select {
   font-size: 11px;
   font-weight: 650;
   padding: 10px 13px;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .create-performer-link:hover {
@@ -260,7 +262,9 @@ select {
   grid-column: span 12;
 }
 
-.scene-performer-form .performer-form__section--scene-details .performer-form__grid {
+.scene-performer-form
+  .performer-form__section--scene-details
+  .performer-form__grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -268,9 +272,15 @@ select {
   grid-column: 1 / -1;
 }
 
-.scene-performer-form .performer-form__section--media-sources .performer-form__grid,
-.scene-performer-form .performer-form__section--references .performer-form__grid,
-.scene-performer-form .performer-form__section--video-flags .performer-form__grid {
+.scene-performer-form
+  .performer-form__section--media-sources
+  .performer-form__grid,
+.scene-performer-form
+  .performer-form__section--references
+  .performer-form__grid,
+.scene-performer-form
+  .performer-form__section--video-flags
+  .performer-form__grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -303,10 +313,18 @@ select {
 }
 
 @media (max-width: 900px) {
-  .scene-performer-form .performer-form__section--scene-details .performer-form__grid,
-  .scene-performer-form .performer-form__section--media-sources .performer-form__grid,
-  .scene-performer-form .performer-form__section--references .performer-form__grid,
-  .scene-performer-form .performer-form__section--video-flags .performer-form__grid {
+  .scene-performer-form
+    .performer-form__section--scene-details
+    .performer-form__grid,
+  .scene-performer-form
+    .performer-form__section--media-sources
+    .performer-form__grid,
+  .scene-performer-form
+    .performer-form__section--references
+    .performer-form__grid,
+  .scene-performer-form
+    .performer-form__section--video-flags
+    .performer-form__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -728,7 +746,9 @@ select {
   box-shadow: 0 0 0 1px rgb(217 45 32 / 10%);
 }
 
-.performer-form__field > div[aria-invalid="true"] .multi-select-combobox__trigger {
+.performer-form__field
+  > div[aria-invalid="true"]
+  .multi-select-combobox__trigger {
   border-color: #d92d20;
   box-shadow: 0 0 0 1px rgb(217 45 32 / 10%);
 }
@@ -777,7 +797,6 @@ select {
   .performer-form__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
 }
 
 @media (max-width: 560px) {
@@ -2779,44 +2798,6 @@ select {
   position: relative;
 }
 
-.scene-card__topline {
-  align-items: center;
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  display: flex;
-  font-size: 12px;
-  gap: 7px;
-  min-height: 34px;
-  padding: 6px 10px;
-}
-
-.scene-card__topline > span:first-child {
-  color: var(--forest);
-  font-weight: 500;
-}
-
-.scene-card__indicators {
-  align-items: center;
-  display: inline-flex;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.scene-card__indicators > span {
-  align-items: center;
-  display: inline-flex;
-  gap: 3px;
-}
-
-.scene-card__indicators svg {
-  fill: none;
-  height: 14px;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  width: 14px;
-}
-
 .scene-card .profile-image {
   object-fit: cover;
 }
@@ -2882,6 +2863,32 @@ select {
   letter-spacing: 0.045em;
   margin-right: 4px;
   text-transform: uppercase;
+}
+
+.scene-card__release-date {
+  color: var(--muted);
+  flex: 0 0 auto;
+  font-size: 10px;
+  margin-left: auto;
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.scene-card__detail--with-date {
+  align-items: baseline;
+  display: flex;
+  gap: 5px;
+}
+
+.scene-card__detail--with > strong {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.scene-card__detail-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .scene-card__detail div p {
@@ -2986,7 +2993,10 @@ select {
   min-width: 112px;
   padding: 0 15px;
   text-decoration: none;
-  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
 }
 
 .scene-detail__action-button--edit {

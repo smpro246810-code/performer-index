@@ -901,7 +901,11 @@ function DirectoryFallback() {
   );
 }
 
-export default async function Home({ searchParams }: { searchParams: SearchParams }) {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   const role = await getCurrentRole();
   return (
     <main className="site-shell">

@@ -19,6 +19,26 @@ import type {
 } from "@/lib/scenes";
 import { sceneTitleSlug } from "@/lib/scenes";
 
+function formatReleaseDate(value: string) {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const date = dateOnly
+    ? new Date(
+        Date.UTC(
+          Number(dateOnly[1]),
+          Number(dateOnly[2]) - 1,
+          Number(dateOnly[3]),
+        ),
+      )
+    : new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 function SceneCard({
   scene,
   performerName,
@@ -28,35 +48,44 @@ function SceneCard({
   performerName: string;
   category: Category;
 }) {
-  const currentName = performerName.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const currentName = performerName
+    .normalize("NFKC")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase();
   const otherParticipants = [
     scene.mainPerformer,
     ...scene.femalePerformers,
     ...scene.malePerformers,
-  ].filter((name) => name && name.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase() !== currentName);
-  const withPerformers = [...new Map(
-    otherParticipants.map((name) => [name.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase(), name.trim()] as const),
-  ).values()].join(", ");
+  ].filter(
+    (name) =>
+      name &&
+      name.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase() !==
+        currentName,
+  );
+  const withPerformers = [
+    ...new Map(
+      otherParticipants.map(
+        (name) =>
+          [
+            name
+              .normalize("NFKC")
+              .trim()
+              .replace(/\s+/g, " ")
+              .toLocaleLowerCase(),
+            name.trim(),
+          ] as const,
+      ),
+    ).values(),
+  ].join(", ");
+  const hasLastDetail = Boolean(scene.site || scene.studio || withPerformers);
+  const releaseDate = scene.releaseDate ? (
+    <time className="scene-card__release-date" dateTime={scene.releaseDate}>
+      {formatReleaseDate(scene.releaseDate)}
+    </time>
+  ) : null;
   const content = (
     <>
-      <div className="scene-card__topline">
-        <span>{scene.sceneNumber ? `#${scene.sceneNumber}` : "Scene"}</span>
-        {scene.releaseDate ? <time>{scene.releaseDate}</time> : null}
-        {/* <span className="scene-card__indicators">
-          {isHttpUrl(scene.videoUrl) ? (
-            <span aria-label="Video available">▶</span>
-          ) : null}
-          {scene.screenCapsCount !== null ? (
-            <span aria-label={`${scene.screenCapsCount} screen captures`}>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M5 3.5 6 2h4l1 1.5h2A1.5 1.5 0 0 1 14.5 5v7A1.5 1.5 0 0 1 13 13.5H3A1.5 1.5 0 0 1 1.5 12V5A1.5 1.5 0 0 1 3 3.5h2Z" />
-                <circle cx="8" cy="8.5" r="2.5" />
-              </svg>
-              {scene.screenCapsCount}
-            </span>
-          ) : null}
-        </span> */}
-      </div>
       <div className="scene-card__thumbnail">
         <SceneThumbnail
           directSources={scene.thumbnailCandidates}
@@ -72,20 +101,33 @@ function SceneCard({
       <h3 className="scene-card__title">{scene.title}</h3>
       <div className="scene-card__body">
         {withPerformers ? (
-          <p className="scene-card__detail">
-            <strong>With:</strong> <span>{withPerformers}</span>
+          <p
+            className={`scene-card__detail scene-card__detail--with${!scene.studio && !scene.site && releaseDate ? " scene-card__detail--with-date" : ""}`}
+          >
+            <strong>With:</strong>
+            <span className="scene-card__detail-value">{withPerformers}</span>
+            {!scene.studio && !scene.site ? releaseDate : null}
           </p>
         ) : null}
         {scene.studio ? (
-          <p className="scene-card__detail">
-            <strong>Studio:</strong> <span>{scene.studio}</span>
+          <p
+            className={`scene-card__detail${!scene.site && releaseDate ? " scene-card__detail--with-date" : ""}`}
+          >
+            <strong>Studio:</strong>
+            <span className="scene-card__detail-value">{scene.studio}</span>
+            {!scene.site ? releaseDate : null}
           </p>
         ) : null}
         {scene.site ? (
-          <p className="scene-card__detail">
-            <strong>Site:</strong> <span>{scene.site}</span>
+          <p
+            className={`scene-card__detail${releaseDate ? " scene-card__detail--with-date" : ""}`}
+          >
+            <strong>Site:</strong>
+            <span className="scene-card__detail-value">{scene.site}</span>
+            {releaseDate}
           </p>
         ) : null}
+        {!hasLastDetail ? releaseDate : null}
       </div>
     </>
   );

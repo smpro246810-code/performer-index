@@ -74,8 +74,12 @@ export function DeleteSceneButton({
           >
             <p className="performer-delete-dialog__eyebrow">DELETE SCENE</p>
             <h2 id="delete-scene-title">Delete {sceneTitle}?</h2>
-            <p className="performer-delete-dialog__message" id="delete-scene-message">
-              This permanently deletes the scene and its performer links. This action cannot be undone.
+            <p
+              className="performer-delete-dialog__message"
+              id="delete-scene-message"
+            >
+              This permanently deletes the scene and its performer links. This
+              action cannot be undone.
             </p>
             {state.error ? (
               <p className="performer-delete-dialog__error" role="alert">
@@ -87,7 +91,8 @@ export function DeleteSceneButton({
               className="performer-delete-dialog__actions"
               onSubmit={() => {
                 if (returnToRef.current) {
-                  returnToRef.current.value = readSceneReturnPosition()?.href ?? "";
+                  returnToRef.current.value =
+                    readSceneReturnPosition()?.href ?? "";
                 }
               }}
             >

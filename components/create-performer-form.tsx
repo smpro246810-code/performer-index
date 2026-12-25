@@ -11,7 +11,7 @@ import {
   type FieldErrors,
   type UseFormRegister,
 } from "react-hook-form";
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useEffect } from "react";
 import { createPerformer, updatePerformer } from "@/app/actions/performers";
 import { MultiSelectCombobox } from "@/components/multi-select-combobox";
 import type { PerformerCustomOptions } from "@/lib/custom-options";
@@ -262,18 +262,25 @@ export function CreatePerformerForm({
   performerId?: string;
   cancelHref?: string;
 }) {
-  const action = performerId ? updatePerformer.bind(null, performerId) : createPerformer;
+  const action = performerId
+    ? updatePerformer.bind(null, performerId)
+    : createPerformer;
   const [state, formAction, pending] = useActionState(action, {});
   const {
     register,
     control,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<PerformerFormValues>({
     resolver: zodResolver(performerFormSchema),
     defaultValues: { ...defaultValues, ...initialValues },
     mode: "onBlur",
   });
+
+  useEffect(() => {
+    reset({ ...defaultValues, ...initialValues });
+  }, [initialValues, reset]);
 
   const submitValidForm = (values: PerformerFormValues) => {
     const formData = new FormData();
@@ -344,7 +351,11 @@ export function CreatePerformerForm({
           type="submit"
           disabled={pending}
         >
-          {pending ? "Saving…" : performerId ? "Update" : "Save"}
+          {pending
+            ? "Saving…"
+            : performerId
+              ? "Update Performer"
+              : "Save Performer"}
         </button>
       </div>
     </form>

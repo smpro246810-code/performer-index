@@ -16,19 +16,32 @@ export async function getSceneDropdownOptions(): Promise<SceneDropdownOptions> {
       .select("Distributor")
       .order("ID")
       .range(from, from + pageSize - 1);
-    if (error) throw new Error(`Could not load Distributor Options: ${error.message}. Check the read policy for this table.`);
-    distributors.push(...(data ?? []).map((row) => row.Distributor?.trim()).filter((value): value is string => Boolean(value)));
+    if (error)
+      throw new Error(
+        `Could not load Distributor Options: ${error.message}. Check the read policy for this table.`,
+      );
+    distributors.push(
+      ...(data ?? [])
+        .map((row) => row.Distributor?.trim())
+        .filter((value): value is string => Boolean(value)),
+    );
     if (!data || data.length < pageSize) break;
   }
 
-  const studioRows: Array<{ Distributor: string | null; Studio: string | null }> = [];
+  const studioRows: Array<{
+    Distributor: string | null;
+    Studio: string | null;
+  }> = [];
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await supabase
       .from("Network Studio Options")
       .select("Distributor, Studio")
       .order("ID")
       .range(from, from + pageSize - 1);
-    if (error) throw new Error(`Could not load Network Studio Options: ${error.message}. Check the read policy for this table.`);
+    if (error)
+      throw new Error(
+        `Could not load Network Studio Options: ${error.message}. Check the read policy for this table.`,
+      );
     studioRows.push(...(data ?? []));
     if (!data || data.length < pageSize) break;
   }

@@ -29,12 +29,18 @@ export default async function NewScenePage({
   return (
     <main className="site-shell scene-create-page">
       <header className="scene-create-heading">
-        <SceneDetailBack className="scene-create-back" href={`${profilePath}#scenes`}>
+        <SceneDetailBack
+          className="scene-create-back"
+          href={`${profilePath}#scenes`}
+        >
           ← Back to {performer.name}’s scenes
         </SceneDetailBack>
         {/* <p className="eyebrow eyebrow--muted">SCENE WORKSPACE</p> */}
         <h1>Create scene</h1>
-        <p>Enter the scene details below. {performer.name} will be linked as the main performer automatically.</p>
+        <p>
+          Enter the scene details below. {performer.name} will be linked as the
+          main performer automatically.
+        </p>
       </header>
       <SceneForm
         performerId={performer.id}

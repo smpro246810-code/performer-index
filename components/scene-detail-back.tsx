@@ -95,11 +95,7 @@ export function SceneDetailBack({
   }
 
   return (
-    <Link
-      className={className}
-      href={href}
-      onClick={handleClick}
-    >
+    <Link className={className} href={href} onClick={handleClick}>
       {children}
     </Link>
   );
@@ -122,7 +118,8 @@ export function SceneReturnLink({
       event.ctrlKey ||
       event.shiftKey ||
       event.altKey
-    ) return;
+    )
+      return;
 
     try {
       sessionStorage.setItem(
@@ -137,7 +134,11 @@ export function SceneReturnLink({
     }
   }
 
-  return <Link className={className} href={href} onClick={rememberPosition}>{children}</Link>;
+  return (
+    <Link className={className} href={href} onClick={rememberPosition}>
+      {children}
+    </Link>
+  );
 }
 
 export function SceneScrollRestoration() {
@@ -150,12 +151,15 @@ export function SceneScrollRestoration() {
     try {
       const savedUrl = new URL(savedPosition.href, window.location.origin);
       const activeUrl = new URL(currentUrl, window.location.origin);
-      sameScene = savedUrl.pathname.startsWith("/scenes/") &&
+      sameScene =
+        savedUrl.pathname.startsWith("/scenes/") &&
         activeUrl.pathname.startsWith("/scenes/") &&
         Boolean(savedUrl.searchParams.get("id")) &&
         savedUrl.searchParams.get("id") === activeUrl.searchParams.get("id") &&
-        savedUrl.searchParams.get("performer") === activeUrl.searchParams.get("performer") &&
-        savedUrl.searchParams.get("category") === activeUrl.searchParams.get("category");
+        savedUrl.searchParams.get("performer") ===
+          activeUrl.searchParams.get("performer") &&
+        savedUrl.searchParams.get("category") ===
+          activeUrl.searchParams.get("category");
     } catch {
       // Ignore malformed stored URLs and retain the normal exact URL check.
     }
