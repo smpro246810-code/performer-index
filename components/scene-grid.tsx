@@ -57,6 +57,7 @@ function SceneCard({
           pageSources={[scene.originalUrl, scene.data18Url]}
           title={scene.title}
           performerName={performerName}
+          stopLinkNavigation
         />
         {scene.duration ? (
           <span className="scene-card__duration">{scene.duration}</span>

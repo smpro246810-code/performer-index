@@ -2124,6 +2124,10 @@ select {
   transform: scale(1.035);
 }
 
+.scene-card:hover .detail-gallery__fullscreen .profile-image {
+  transform: none;
+}
+
 .scene-card__duration {
   background: var(--forest);
   border-radius: 3px;
@@ -2920,8 +2924,42 @@ select {
   aspect-ratio: 2 / 3;
   background: #e3e7df;
   border-radius: 4px;
+  cursor: zoom-in;
+  border: 0;
+  display: block;
+  padding: 0;
   overflow: hidden;
   position: relative;
+  width: 100%;
+}
+
+.fullscreen-image-trigger {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  cursor: zoom-in;
+  display: block;
+  height: 100%;
+  padding: 0;
+  position: relative;
+  width: 100%;
+}
+
+.detail-gallery__fullscreen {
+  align-items: center;
+  background: #090b0a;
+  cursor: zoom-out;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  position: fixed;
+  width: 100%;
+  height: 100dvh;
+  z-index: 2000;
+}
+
+.detail-gallery__fullscreen .profile-image {
+  object-fit: contain;
 }
 
 .sr-only {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { FullscreenImage } from "@/components/fullscreen-image";
 import { ProfileGallery } from "@/components/profile-gallery";
 import { ProfileImage } from "@/components/profile-image";
 
@@ -33,17 +34,25 @@ export function DetailImageSet({
       <div className="detail-hero">
         <div className="detail-hero__image">
           {sources.length > 0 ? (
-            <ProfileImage
-              src={sources[0]}
+            <FullscreenImage
+              source={sources[0]}
               fallbackSources={sources.slice(1)}
               alt={`${name} profile`}
               label={name}
               eager
-              onImageLoad={setHeroSource}
-              onImageError={(source) => {
-                setFailedSources((current) => new Set(current).add(source));
-              }}
-            />
+            >
+              <ProfileImage
+                src={sources[0]}
+                fallbackSources={sources.slice(1)}
+                alt={`${name} profile`}
+                label={name}
+                eager
+                onImageLoad={setHeroSource}
+                onImageError={(source) => {
+                  setFailedSources((current) => new Set(current).add(source));
+                }}
+              />
+            </FullscreenImage>
           ) : (
             <div className="image-placeholder">
               <span className="image-placeholder__mark" aria-hidden="true">

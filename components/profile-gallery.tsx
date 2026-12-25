@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FullscreenImage } from "@/components/fullscreen-image";
 import { ProfileImage } from "@/components/profile-image";
 
 type GalleryImage = {
@@ -26,7 +27,13 @@ export function ProfileGallery({ images }: { images: GalleryImage[] }) {
       </div>
       <div className="detail-gallery__grid">
         {images.map((image, index) => (
-          <div className="detail-gallery__image" key={`${image.src}-${index}`}>
+          <FullscreenImage
+            key={`${image.src}-${index}`}
+            source={image.src}
+            alt={image.alt}
+            label={image.label}
+            className="detail-gallery__image"
+          >
             <ProfileImage
               src={image.src}
               alt={image.alt}
@@ -40,7 +47,7 @@ export function ProfileGallery({ images }: { images: GalleryImage[] }) {
                 });
               }}
             />
-          </div>
+          </FullscreenImage>
         ))}
       </div>
     </section>

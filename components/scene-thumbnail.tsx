@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { FullscreenImage } from "@/components/fullscreen-image";
 import { getImageSource } from "@/lib/image-urls";
 
 export function SceneThumbnail({
@@ -9,11 +10,13 @@ export function SceneThumbnail({
   pageSources,
   title,
   performerName,
+  stopLinkNavigation = false,
 }: {
   directSources: string[];
   pageSources: string[];
   title: string;
   performerName: string;
+  stopLinkNavigation?: boolean;
 }) {
   const directImages = directSources.flatMap((source) => {
     const url = getImageSource(source);
@@ -87,17 +90,24 @@ export function SceneThumbnail({
   };
 
   return source ? (
-    <Image
-      className="profile-image"
-      src={source}
+    <FullscreenImage
+      source={source}
       alt={`${title} thumbnail`}
-      fill
-      unoptimized
-      sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 320px"
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={imageFailed}
-    />
+      label={performerName}
+      stopLinkNavigation={stopLinkNavigation}
+    >
+      <Image
+        className="profile-image"
+        src={source}
+        alt={`${title} thumbnail`}
+        fill
+        unoptimized
+        sizes="(max-width: 640px) 100vw, (max-width: 900px) 50vw, 320px"
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={imageFailed}
+      />
+    </FullscreenImage>
   ) : (
     <div className="image-placeholder">
       <span className="image-placeholder__mark" aria-hidden="true">
