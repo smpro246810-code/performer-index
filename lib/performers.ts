@@ -55,6 +55,7 @@ export const performerSortOptions: PerformerSort[] = [
 ];
 
 export const profileDataFilterOptions = [
+  "Favorite",
   "Active?",
   "Retired?",
   "Dead?",
@@ -378,6 +379,7 @@ export async function listPerformers(input: ListPerformersInput = {}) {
           return /\bpresent\b/i.test(row["Years active"] ?? "");
         if (column === "Dead?")
           return row.Died !== null && row.Died !== undefined;
+        if (column === "Favorite") return row.Favorite === true;
 
         const value = (row as unknown as Record<string, unknown>)[column];
         if (column === "TeleSave?")

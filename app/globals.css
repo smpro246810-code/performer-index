@@ -108,25 +108,59 @@ select {
 }
 
 .sign-out-button {
-  background: transparent;
-  border: 0;
-  color: #69766d;
+  align-items: center;
+  background: #a44c36;
+  border: 1px solid #a44c36;
+  border-radius: 4px;
+  color: #fff;
   cursor: pointer;
+  display: inline-flex;
   font-size: 11px;
-  padding: 4px;
+  font-weight: 650;
+  height: 34px;
+  justify-content: center;
+  line-height: 1;
+  padding: 10px 13px;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.sign-out-button:hover,
+.sign-out-button:focus-visible {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+  color: #fff;
 }
 
 .sign-out-button:hover {
-  color: var(--forest);
+  transform: translateY(-1px);
+}
+
+.sign-out-button:active {
+  background: var(--danger-hover);
+  border-color: var(--danger-hover);
+  transform: translateY(0);
+}
+
+.sign-out-button:focus-visible {
+  outline: 2px solid #a44c36;
+  outline-offset: 3px;
 }
 
 .create-performer-link {
+  align-items: center;
   background: var(--forest);
   border: 1px solid var(--forest);
   border-radius: 4px;
   color: white;
+  display: inline-flex;
   font-size: 11px;
   font-weight: 650;
+  height: 34px;
+  justify-content: center;
   padding: 10px 13px;
   transition:
     background 140ms ease,
@@ -134,7 +168,8 @@ select {
 }
 
 .create-performer-link:hover {
-  background: #245448;
+  background: var(--forest-hover);
+  border-color: var(--forest-hover);
 }
 
 .status-dot {
@@ -1805,7 +1840,7 @@ select {
   display: grid;
   inset: 0;
   position: absolute;
-  z-index: 2;
+  z-index: 4;
 }
 
 .profile-card {
@@ -3068,7 +3103,7 @@ select {
   display: grid;
   inset: 0;
   position: absolute;
-  z-index: 2;
+  z-index: 4;
 }
 
 .scene-skeleton {

@@ -48,6 +48,7 @@ type SceneRow =
   import("@/lib/supabase/database.types").Database["public"]["Tables"]["Scenes"]["Row"];
 
 export const sceneDataFilterOptions = [
+  "Favorite",
   "Thumbnail URLs",
   "Video Stills URLs",
   "Picture Sets",
@@ -281,6 +282,7 @@ export async function getScenesForPerformer(
             (option) => option.toLocaleLowerCase() === selectedColumn,
           );
           if (!column) return false;
+          if (column === "Favorite") return row.Favorite === true;
           if (column === "Is VR Video?") return row["Is VR Video?"] === true;
           if (column === "TeleSave?") return row["TeleSave?"] === true;
           const value = row[column as keyof SceneRow];
