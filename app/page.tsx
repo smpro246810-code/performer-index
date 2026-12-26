@@ -5,6 +5,7 @@ import { io } from "next/cache";
 import { signOut } from "@/app/actions/auth";
 import { MultiSelectCombobox } from "@/components/multi-select-combobox";
 import { ProfileImage } from "@/components/profile-image";
+import { FavoriteToggle } from "@/components/favorite-toggle";
 import { ProfileViewToggle } from "@/components/profile-view-toggle";
 import { ResetFiltersButton } from "@/components/reset-filters-button";
 import { SortBySelect } from "@/components/sort-by-select";
@@ -93,9 +94,11 @@ function queryHref(
 
 function ProfileCard({
   performer,
+  canFavorite,
   eagerImage = false,
 }: {
   performer: Performer;
+  canFavorite: boolean;
   eagerImage?: boolean;
 }) {
   const imageSources = performer.imageUrls.flatMap((source) => {
@@ -162,6 +165,13 @@ function ProfileCard({
           </div> */}
         </div>
       </Link>
+      <FavoriteToggle
+        entity="performer"
+        id={performer.id}
+        favorite={performer.favorite}
+        enabled={canFavorite}
+        label={`${performer.name} profile`}
+      />
     </article>
   );
 }
@@ -218,6 +228,7 @@ async function DirectoryContent({
     }),
     getPerformerCustomOptions(),
   ]);
+  const role = await getCurrentRole();
   const categoryCounts = pageResult.categoryCounts;
   const activeCategory = categories.find(
     (category): category is Category =>
@@ -607,6 +618,7 @@ async function DirectoryContent({
                     <ProfileCard
                       key={`${performer.category}:${performer.id}`}
                       performer={performer}
+                      canFavorite={role === "editor"}
                       eagerImage={index === 0}
                     />
                   ))}

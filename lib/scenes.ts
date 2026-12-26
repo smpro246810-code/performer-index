@@ -5,6 +5,7 @@ import { getImageSource } from "@/lib/image-urls";
 export type Scene = {
   id: string;
   title: string;
+  favorite: boolean;
   thumbnailCandidates: string[];
   videoStills: string[];
   originalUrl: string;
@@ -99,6 +100,7 @@ function toScene(
   return {
     id: row.id,
     title: row.Title || row.Name || "Untitled scene",
+    favorite: row.Favorite,
     thumbnailCandidates,
     videoStills,
     originalUrl: row["Source URL"] ?? "",

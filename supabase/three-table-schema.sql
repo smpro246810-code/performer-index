@@ -63,6 +63,7 @@ create table if not exists public."Performers" (
   "Last Simp Seen?" text null,
   "TeleSave?" boolean null,
   "Died" text null,
+  "Favorite" boolean not null default false,
   constraint "Performers_pkey" primary key (id)
 );
 
@@ -92,6 +93,7 @@ create table if not exists public."Scenes" (
   "Is VR Video?" boolean null,
   "TeleSave?" boolean null,
   "Telegram Link" text null,
+  "Favorite" boolean not null default false,
   constraint "Scenes_pkey" primary key (id)
 );
 

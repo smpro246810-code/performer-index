@@ -11,6 +11,7 @@ import { DeleteSceneButton } from "@/components/delete-scene-button";
 import { CopyToClipboardButton } from "@/components/copy-to-clipboard-button";
 import { SceneDetailSkeleton } from "@/components/scene-detail-skeleton";
 import { SceneThumbnail } from "@/components/scene-thumbnail";
+import { FavoriteToggle } from "@/components/favorite-toggle";
 import { SceneVideoStills } from "@/components/scene-video-stills";
 import {
   findPerformerDirectoryEntries,
@@ -240,6 +241,13 @@ async function SceneDetailContent({
               pageSources={[scene.originalUrl, scene.data18Url]}
               title={scene.title}
               performerName={performer.name}
+            />
+            <FavoriteToggle
+              entity="scene"
+              id={scene.id}
+              favorite={scene.favorite}
+              enabled={role === "editor"}
+              label={`${scene.title} scene`}
             />
             {scene.isVrVideo ? (
               <span className="scene-card__vr-badge" aria-label="VR Video">

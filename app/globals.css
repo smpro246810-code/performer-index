@@ -1809,11 +1809,13 @@ select {
 }
 
 .profile-card {
+  --favorite-cutout: #e6e8df;
   background: var(--paper);
   border: 1px solid #e8e8e1;
   border-radius: 5px;
   min-width: 0;
   overflow: hidden;
+  position: relative;
   transition:
     box-shadow 180ms ease,
     transform 180ms ease;
@@ -1833,6 +1835,63 @@ select {
   background: #e6e8df;
   overflow: hidden;
   position: relative;
+}
+
+.favorite-toggle {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  height: 38px;
+  justify-content: center;
+  padding: 0;
+  position: absolute;
+  right: 0px;
+  top: 0px;
+  transition:
+    color 160ms ease,
+    transform 160ms ease;
+  width: 38px;
+  z-index: 3;
+}
+
+.favorite-toggle:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+.favorite-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.favorite-toggle:disabled {
+  cursor: default;
+}
+
+.favorite-toggle svg {
+  fill: var(--favorite-cutout, #e6e8df);
+  height: 21px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  width: 21px;
+}
+
+.favorite-toggle.is-favorite {
+  color: #e6000f;
+}
+
+.favorite-toggle.is-favorite svg {
+  fill: #e6000f;
+}
+
+.detail-hero__image > .favorite-toggle {
+  right: 8px;
+  top: 8px;
 }
 
 .profile-image {
@@ -2724,6 +2783,7 @@ select {
 }
 
 .detail-hero__image {
+  --favorite-cutout: #d8dfd3;
   aspect-ratio: 2 / 3;
   background: #d8dfd3;
   border-radius: 4px;
@@ -3109,6 +3169,8 @@ select {
   border: 1px solid #e8e8e1;
   border-radius: 5px;
   color: inherit;
+  display: block;
+  height: 100%;
   min-width: 0;
   overflow: hidden;
   text-decoration: none;
@@ -3123,9 +3185,21 @@ select {
 }
 
 .scene-card__thumbnail {
+  --favorite-cutout: #e3e7df;
   aspect-ratio: 16 / 9;
   background: #e3e7df;
   position: relative;
+}
+
+.scene-card-wrap {
+  --favorite-cutout: #e3e7df;
+  min-width: 0;
+  position: relative;
+}
+
+.scene-card-wrap > .favorite-toggle {
+  right: 0px;
+  top: 0px;
 }
 
 .scene-card .profile-image {
@@ -3438,6 +3512,7 @@ select {
 }
 
 .scene-detail__thumbnail {
+  --favorite-cutout: #111714;
   aspect-ratio: 16 / 9;
   background: #111714;
   border-radius: 7px;

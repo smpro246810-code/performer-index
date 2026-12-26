@@ -67,6 +67,7 @@ type PerformerRow = {
   "Last Simp Seen?": string | null;
   "TeleSave?": boolean | null;
   Died: string | null;
+  Favorite: boolean;
 };
 
 type SceneRow = {
@@ -92,6 +93,7 @@ type SceneRow = {
   "Is VR Video?": boolean | null;
   "TeleSave?": boolean | null;
   "Telegram Link": string | null;
+  Favorite: boolean;
 };
 
 type CustomOptionsRow = {

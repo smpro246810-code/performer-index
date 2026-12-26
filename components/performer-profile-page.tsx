@@ -297,6 +297,9 @@ async function PerformerContent({
         name={performer.name}
         sources={imageSources}
         badge={categoryBadgeLabels[performer.category]}
+        performerId={performer.id}
+        favorite={performer.favorite}
+        canFavorite={role === "editor"}
       >
         <div className="detail-hero__copy">
           <div className="detail-hero__title-row">
@@ -438,6 +441,7 @@ async function PerformerContent({
         path={profilePath}
         performerId={performer.id}
         canCreate={role === "editor"}
+        canFavorite={role === "editor"}
       />
     </article>
   );

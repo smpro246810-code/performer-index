@@ -5,16 +5,23 @@ import type { ReactNode } from "react";
 import { FullscreenImage } from "@/components/fullscreen-image";
 import { ProfileGallery } from "@/components/profile-gallery";
 import { ProfileImage } from "@/components/profile-image";
+import { FavoriteToggle } from "@/components/favorite-toggle";
 
 export function DetailImageSet({
   name,
   sources,
   badge,
+  performerId,
+  favorite,
+  canFavorite,
   children,
 }: {
   name: string;
   sources: string[];
   badge: string;
+  performerId: string;
+  favorite: boolean;
+  canFavorite: boolean;
   children: ReactNode;
 }) {
   const [heroSource, setHeroSource] = useState<string | null>(null);
@@ -61,6 +68,13 @@ export function DetailImageSet({
               <span>Image unavailable</span>
             </div>
           )}
+          <FavoriteToggle
+            entity="performer"
+            id={performerId}
+            favorite={favorite}
+            enabled={canFavorite}
+            label={`${name} profile`}
+          />
           <span className="profile-card__category detail-hero__category">
             {badge}
           </span>

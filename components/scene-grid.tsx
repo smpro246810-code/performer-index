@@ -10,6 +10,7 @@ import {
   TrackLinkPending,
 } from "@/components/grid-loading";
 import { SceneThumbnail } from "@/components/scene-thumbnail";
+import { FavoriteToggle } from "@/components/favorite-toggle";
 import { performerSlug, type Category } from "@/lib/performers";
 import type {
   Scene,
@@ -43,10 +44,12 @@ function SceneCard({
   scene,
   performerName,
   category,
+  canFavorite,
 }: {
   scene: Scene;
   performerName: string;
   category: Category;
+  canFavorite: boolean;
 }) {
   const currentName = performerName
     .normalize("NFKC")
@@ -159,11 +162,20 @@ function SceneCard({
   });
 
   return (
-    <SceneCardLink
-      href={`/scenes/${sceneTitleSlug(scene.title)}?${detailParams.toString()}`}
-    >
-      {content}
-    </SceneCardLink>
+    <div className="scene-card-wrap">
+      <SceneCardLink
+        href={`/scenes/${sceneTitleSlug(scene.title)}?${detailParams.toString()}`}
+      >
+        {content}
+      </SceneCardLink>
+      <FavoriteToggle
+        entity="scene"
+        id={scene.id}
+        favorite={scene.favorite}
+        enabled={canFavorite}
+        label={`${scene.title} scene`}
+      />
+    </div>
   );
 }
 
@@ -262,6 +274,7 @@ export function SceneGrid({
   path,
   performerId,
   canCreate = false,
+  canFavorite = false,
 }: {
   result: {
     records: Scene[];
@@ -279,6 +292,7 @@ export function SceneGrid({
   path: string;
   performerId?: string;
   canCreate?: boolean;
+  canFavorite?: boolean;
 }) {
   return (
     <section
@@ -321,6 +335,7 @@ export function SceneGrid({
                 scene={scene}
                 performerName={performerName}
                 category={category}
+                canFavorite={canFavorite}
               />
             ))}
           </div>

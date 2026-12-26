@@ -114,6 +114,7 @@ export type Performer = {
   id: string;
   category: Category;
   name: string;
+  favorite: boolean;
   imageUrls: string[];
   fields: Record<string, string>;
 };
@@ -193,6 +194,7 @@ function toPerformer(row: PerformerRow): Performer {
     id: row.id,
     category: categoryFromValue(row.Category),
     name: row.Name,
+    favorite: row.Favorite,
     imageUrls: row["Profile Image URLs"] ?? [],
     fields: toFieldStrings(row),
   };
