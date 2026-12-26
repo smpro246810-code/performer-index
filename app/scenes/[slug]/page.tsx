@@ -181,6 +181,23 @@ async function SceneDetailContent({
       </div>
     );
   };
+  const renderSceneActions = (placement: "toolbar" | "mobile") => (
+    <div
+      className={`scene-detail__actions scene-detail__actions--${placement}`}
+    >
+      <SceneReturnLink
+        className="scene-detail__action-button scene-detail__action-button--edit"
+        href={`/scenes/${slug}/edit?${editParams.toString()}`}
+      >
+        Edit Scene
+      </SceneReturnLink>
+      <DeleteSceneButton
+        sceneId={sceneId}
+        performerId={performer.id}
+        sceneTitle={scene.title}
+      />
+    </div>
+  );
 
   return (
     <main className="site-shell scene-detail-page">
@@ -190,21 +207,7 @@ async function SceneDetailContent({
           <span aria-hidden="true">←</span> Back to {performer.name}&apos;s
           scenes
         </SceneDetailBack>
-        {role === "editor" ? (
-          <div className="scene-detail__actions">
-            <SceneReturnLink
-              className="scene-detail__action-button scene-detail__action-button--edit"
-              href={`/scenes/${slug}/edit?${editParams.toString()}`}
-            >
-              Edit Scene
-            </SceneReturnLink>
-            <DeleteSceneButton
-              sceneId={sceneId}
-              performerId={performer.id}
-              sceneTitle={scene.title}
-            />
-          </div>
-        ) : null}
+        {role === "editor" ? renderSceneActions("toolbar") : null}
       </div>
 
       <article className="scene-detail">
@@ -329,6 +332,8 @@ async function SceneDetailContent({
             </button> */}
           </div>
         </div>
+
+        {role === "editor" ? renderSceneActions("mobile") : null}
 
         <SceneVideoStills images={scene.videoStills} title={scene.title} />
 

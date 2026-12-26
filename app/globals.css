@@ -3451,6 +3451,10 @@ select {
   margin-top: 28px;
 }
 
+.scene-detail__actions--mobile {
+  display: none;
+}
+
 .scene-detail__action-button {
   align-items: center;
   border-radius: 4px;
@@ -4324,6 +4328,22 @@ select {
 }
 
 @media (max-width: 700px) {
+  .scene-detail__actions--toolbar {
+    display: none;
+  }
+
+  .scene-detail__actions--mobile {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 16px;
+    width: 100%;
+  }
+
+  .scene-detail__actions--mobile .scene-detail__action-button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   .mobile-filter-panel {
     margin-bottom: 20px;
   }
