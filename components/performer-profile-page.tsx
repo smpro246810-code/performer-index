@@ -4,8 +4,8 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { DetailImageSet } from "@/components/detail-image-set";
+import { AliasDetails } from "@/components/alias-details";
 import { DeletePerformerButton } from "@/components/delete-performer-button";
-import { ExpandableOtherNames } from "@/components/expandable-other-names";
 import { GridLoadingProvider } from "@/components/grid-loading";
 import { SceneGrid } from "@/components/scene-grid";
 import { ProfileDetailSkeleton } from "@/components/profile-detail-skeleton";
@@ -21,33 +21,44 @@ import { getCurrentRole } from "@/lib/auth/roles";
 
 const heroFieldGroups = [
   {
-    title: "Profile",
+    title: "Personal",
     fields: [
-      ["Other Names", "Other Names"],
+      ["Age", "Age"],
+      ["Died", "Died"],
+      ["Born", "Born"],
+      ["Years active", "Years active"],
+      ["Birthplace", "Birthplace"],
       ["Nationality", "Nationality"],
       ["Ethnicity", "Ethnicity"],
       ["Age Group", "Age Group"],
+      ["Sexuality", "Sexuality"],
+      ["Professions", "Professions"],
+      ["Performances", "Performances"],
     ],
   },
   {
-    title: "Body",
+    title: "Appearance",
+    fields: [
+      ["Hair Color", "Hair Color"],
+      ["Eye Color", "Eye Color"],
+      ["Height", "Height"],
+      ["Weight", "Weight"],
+      ["Measurements", "Measurements"],
+      ["Bra/Cup Size", "Bra/Cup Size"],
+      ["Tattoos", "Tattoos"],
+      ["Piercings", "Piercings"],
+      ["Pubic Hair", "Pubic Hair"],
+    ],
+  },
+  {
+    title: "Body, Breasts, Booty",
     fields: [
       ["Body Type", "Body Type"],
       ["Body Shape", "Body Shape"],
-    ],
-  },
-  {
-    title: "Breasts",
-    fields: [
       ["Breast Type", "Breast Type"],
       ["Breast Implant Type", "Breast Implant Type"],
       ["Breast Size", "Breast Size"],
       ["Breast Shape", "Breast Shape"],
-    ],
-  },
-  {
-    title: "Booty",
-    fields: [
       ["Booty Type", "Booty Type"],
       ["Booty Size", "Booty Size"],
       ["Booty Shape", "Booty Shape"],
@@ -68,36 +79,56 @@ const titleCaseFields = new Set([
   "Booty Shape",
 ]);
 
-const profileInformationColumns = [
-  [
-    ["SimpCity(XXX)", "SimpCity(OF)"],
-    ["Boobpedia", "Porn Pics"],
-    ["Leakshaven", "Bunkr"],
-    ["Image URL"],
-  ],
-  [
-    [
-      "WatchPorn",
-      "FoxPrn",
-      "HQporner",
-      "WhoresHub",
-      "Eporner",
-      "Perverzija",
-      "PornTrex",
-      "TNAFlix",
-    ],
-    ["Picture Sets"],
-  ],
-] as const;
+function formatProfileDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return value;
 
-const ofModelProfileInformationColumns = [
+  const [, year, month, day] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (
+    date.getUTCFullYear() !== Number(year) ||
+    date.getUTCMonth() !== Number(month) - 1 ||
+    date.getUTCDate() !== Number(day)
+  )
+    return value;
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+const profileInformationGroups = [
   [
-    ["SimpCity(OF)", "SimpCity(Insta)"],
-    ["Boobpedia", "TW Pornstars"],
-    ["Leakshaven", "Bunkr"],
-    ["Image URL"],
+    ["Profile Image URLs", "Profile Image URLs"],
+    ["Picture Sets", "Picture Sets"],
   ],
-  [["Others"]],
+  [
+    ["SimpCity(XXX)", "SimpCity(XXX)"],
+    ["SimpCity(OF)", "SimpCity(OF)"],
+    ["SimpCity(Insta)", "SimpCity(Insta)"],
+    ["SimpCity(Celeb)", "SimpCity(Celeb)"],
+  ],
+  [
+    ["Babepedia", "Babepedia"],
+    ["Boobpedia", "Boobpedia"],
+    ["Porn Pics", "Porn Pics"],
+    ["TW Pornstars", "TW Pornstars"],
+    ["Leakshaven", "Leakshaven"],
+    ["Bunkr", "Bunkr"],
+    ["WatchPorn", "WatchPorn"],
+    ["FoxPrn", "FoxPrn"],
+    ["HQporner", "HQporner"],
+    ["WhoresHub", "WhoresHub"],
+    ["Eporner", "Eporner"],
+    ["Perverzija", "Perverzija"],
+    ["PornTrex", "PornTrex"],
+    ["TNAFlix", "TNAFlix"],
+    ["Other Sites", "Others"],
+    ["Last Simp Seen?", "Last Simp Seen?"],
+  ],
 ] as const;
 
 function FieldValue({ value }: { value: string }) {
@@ -126,6 +157,33 @@ function FieldValue({ value }: { value: string }) {
         );
       })}
     </span>
+  );
+}
+
+function PerformanceValue({ value }: { value: string }) {
+  return (
+    <>
+      {value.split(/\r?\n/).map((line, index) => {
+        const colonIndex = line.indexOf(":");
+        return (
+          <span
+            className="detail-hero__performance-line"
+            key={`${line}-${index}`}
+          >
+            {colonIndex < 0 ? (
+              line
+            ) : (
+              <>
+                <span className="detail-hero__performance-category">
+                  {line.slice(0, colonIndex)}
+                </span>
+                {line.slice(colonIndex)}
+              </>
+            )}
+          </span>
+        );
+      })}
+    </>
   );
 }
 
@@ -176,32 +234,53 @@ async function PerformerContent({
     const imageSrc = getImageSource(source);
     return imageSrc ? [imageSrc] : [];
   });
-  const detailColumnsTemplate =
-    performer.category === "of-models"
-      ? ofModelProfileInformationColumns
-      : profileInformationColumns;
-  const detailColumns = detailColumnsTemplate.map((column) =>
-    column.map((group) =>
-      group.map((label) => ({
-        label,
-        value: performer.fields[label] ?? "",
-      })),
-    ),
+  const detailGroups = profileInformationGroups.map((group) =>
+    group.map(([label, key]) => ({
+      label,
+      value: performer.fields[key] ?? "",
+    })),
   );
-  const reviewerNotes = performer.fields["Reviewer Notes"] ?? "";
+  const breastTypeIsNatural =
+    performer.fields["Breast Type"]?.trim().toLocaleLowerCase() ===
+    "real / natural";
+  const aliases = (performer.fields.Aliases ?? "")
+    .split(/\r?\n/)
+    .map((alias) => alias.trim())
+    .filter(Boolean);
+  const rating = performer.fields.Rating?.trim() ?? "";
+  const rank = performer.fields.Rank?.trim() ?? "";
   const visibleHeroGroups = heroFieldGroups.map(({ title, fields }) => ({
     title,
-    fields: fields.map(([label, key]) => ({
-      label,
-      value: (performer.fields[key] ?? "")
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) =>
-          titleCaseFields.has(label) ? titleCaseValue(line) : line,
-        )
-        .join(", "),
-    })),
+    fields: fields
+      .filter(
+        ([label, key]) =>
+          (label !== "Died" || Boolean(performer.fields[key]?.trim())) &&
+          (label !== "Breast Implant Type" || !breastTypeIsNatural),
+      )
+      .map(([label, key]) => ({
+        label,
+        value: (performer.fields[key] ?? "")
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) =>
+            label === "Born"
+              ? formatProfileDate(line)
+              : titleCaseFields.has(label)
+                ? titleCaseValue(line)
+                : line,
+          )
+          .join(label === "Performances" ? "\n" : ", "),
+      }))
+      .map(({ label, value }) => ({
+        label,
+        value:
+          value && label === "Height"
+            ? `${value} cm`
+            : value && label === "Weight"
+              ? `${value} kg`
+              : value,
+      })),
   }));
 
   return (
@@ -221,33 +300,61 @@ async function PerformerContent({
       >
         <div className="detail-hero__copy">
           <div className="detail-hero__title-row">
-            <h1>{performer.name}</h1>
-            {role === "editor" ? (
-              <div className="performer-profile-actions">
-                <Link
-                  className="performer-edit-link"
-                  href={`/performers/${performer.id}/edit`}
-                >
-                  Edit Profile
-                </Link>
-                <DeletePerformerButton
-                  performerId={performer.id}
-                  performerName={performer.name}
-                />
-              </div>
-            ) : null}
+            <div className="detail-hero__identity">
+              <h1>{performer.name}</h1>
+              {rating || rank ? (
+                <div className="detail-hero__stats">
+                  {rating ? (
+                    <span
+                      aria-label={`Rating: ${rating}`}
+                      className="detail-hero__stat"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        className="detail-hero__stat-icon"
+                        viewBox="0 0 20 20"
+                      >
+                        <path d="m10 1.6 2.5 5.1 5.6.8-4 3.9 1 5.5-5.1-2.6-5.1 2.6 1-5.5-4-3.9 5.6-.8L10 1.6Z" />
+                      </svg>
+                      <span>{rating}</span>
+                    </span>
+                  ) : null}
+                  {rank ? (
+                    <span
+                      aria-label={`Rank: ${rank}`}
+                      className="detail-hero__stat"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        className="detail-hero__stat-icon"
+                        viewBox="0 0 20 20"
+                      >
+                        <path d="M5 2h10v5.3a5 5 0 0 1-4 4.9V15h3v3H6v-3h3v-2.8a5 5 0 0 1-4-4.9V2Zm-2 2H1v2a4 4 0 0 0 3.2 3.9A7 7 0 0 1 3 6V4Zm14 0v2a7 7 0 0 1-1.2 3.9A4 4 0 0 0 19 6V4h-2Z" />
+                      </svg>
+                      <span>{rank}</span>
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
+          {aliases.length > 0 ? (
+            <AliasDetails name={performer.name} aliases={aliases} />
+          ) : null}
           <div className="detail-hero__sections">
             {visibleHeroGroups.map(({ title, fields }) => (
-              <section className="detail-hero__section" key={title}>
+              <section
+                className={`detail-hero__section${title === "Personal" ? " detail-hero__section--personal" : ""}`}
+                key={title}
+              >
                 <h2>{title}</h2>
                 <dl>
                   {fields.map(({ label, value }) => (
                     <div className="detail-hero__field" key={label}>
                       <dt>{label}</dt>
                       <dd>
-                        {label === "Other Names" && value ? (
-                          <ExpandableOtherNames value={value} />
+                        {label === "Performances" && value ? (
+                          <PerformanceValue value={value} />
                         ) : (
                           value || "—"
                         )}
@@ -258,6 +365,20 @@ async function PerformerContent({
               </section>
             ))}
           </div>
+          {role === "editor" ? (
+            <div className="performer-profile-actions performer-profile-actions--hero">
+              <Link
+                className="performer-edit-link"
+                href={`/performers/${performer.id}/edit`}
+              >
+                Edit Profile
+              </Link>
+              <DeletePerformerButton
+                performerId={performer.id}
+                performerName={performer.name}
+              />
+            </div>
+          ) : null}
           {/* <p className="detail-hero__note">
             Profile details and related links from your spreadsheet.
           </p> */}
@@ -273,30 +394,40 @@ async function PerformerContent({
           {/* <span>{details.length} fields</span> */}
         </div>
         <div className="detail-fields__grid">
-          {detailColumns.map((column) => (
-            <div className="detail-fields__column" key={column[0][0].label}>
-              {column.map((group) => (
-                <dl className="detail-field-group" key={group[0].label}>
-                  {group.map(({ label, value }) => (
-                    <div className="detail-field" key={label}>
-                      <dt>{label}</dt>
-                      <dd>
-                        <FieldValue value={value} />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              ))}
-            </div>
-          ))}
-          <dl className="detail-field-group detail-field-group--full">
-            <div className="detail-field">
-              <dt>Reviewer Notes</dt>
-              <dd>
-                <FieldValue value={reviewerNotes} />
-              </dd>
-            </div>
-          </dl>
+          <div className="detail-fields__column">
+            {detailGroups.slice(0, 2).map((group, index) => (
+              <dl
+                className="detail-field-group"
+                key={`link-group-left-${index}`}
+              >
+                {group.map(({ label, value }) => (
+                  <div className="detail-field" key={label}>
+                    <dt>{label}</dt>
+                    <dd>
+                      <FieldValue value={value} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ))}
+          </div>
+          <div className="detail-fields__column">
+            {detailGroups.slice(2).map((group, index) => (
+              <dl
+                className="detail-field-group"
+                key={`link-group-right-${index}`}
+              >
+                {group.map(({ label, value }) => (
+                  <div className="detail-field" key={label}>
+                    <dt>{label}</dt>
+                    <dd>
+                      <FieldValue value={value} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ))}
+          </div>
         </div>
       </section>
       <SceneGrid
