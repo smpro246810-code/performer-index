@@ -27,7 +27,7 @@ import {
   type Category,
   type Performer,
 } from "@/lib/performers";
-import { getImageSource } from "@/lib/image-urls";
+import { extractImageSources } from "@/lib/image-urls";
 import { getCurrentRole } from "@/lib/auth/roles";
 import { getPerformerCustomOptions } from "@/lib/custom-options";
 
@@ -101,10 +101,7 @@ function ProfileCard({
   canFavorite: boolean;
   eagerImage?: boolean;
 }) {
-  const imageSources = performer.imageUrls.flatMap((source) => {
-    const imageSrc = getImageSource(source);
-    return imageSrc ? [imageSrc] : [];
-  });
+  const imageSources = extractImageSources(performer.imageUrls);
   const imageSrc = imageSources[0];
 
   return (

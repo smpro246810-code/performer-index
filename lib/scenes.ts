@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Category } from "@/lib/performers";
-import { getImageSource } from "@/lib/image-urls";
+import { extractImageSources } from "@/lib/image-urls";
 
 export type Scene = {
   id: string;
@@ -94,10 +94,8 @@ function toScene(
   mainPerformer: string,
   includeMetadata = false,
 ): Scene {
-  const thumbnailCandidates = values(row["Thumbnail URLs"]);
-  const videoStills = values(row["Video Stills URLs"])
-    .map(getImageSource)
-    .filter((value): value is string => Boolean(value));
+  const thumbnailCandidates = extractImageSources(row["Thumbnail URLs"]);
+  const videoStills = extractImageSources(row["Video Stills URLs"]);
   return {
     id: row.id,
     title: row.Title || row.Name || "Untitled scene",

@@ -8,14 +8,16 @@ import {
   type TouchEvent,
   type WheelEvent,
 } from "react";
+import { extractImageSources } from "@/lib/image-urls";
 
 export function SceneVideoStills({
-  images,
+  images: sourceImages,
   title,
 }: {
   images: string[];
   title: string;
 }) {
+  const images = extractImageSources(sourceImages);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isVerticalImage, setIsVerticalImage] = useState(false);
   const [fitVerticalImage, setFitVerticalImage] = useState(false);

@@ -16,7 +16,7 @@ import {
   type Category,
 } from "@/lib/performers";
 import { getScenesForPerformer } from "@/lib/scenes";
-import { getImageSource, isHttpUrl } from "@/lib/image-urls";
+import { extractImageSources, isHttpUrl } from "@/lib/image-urls";
 import { getCurrentRole } from "@/lib/auth/roles";
 
 const heroFieldGroups = [
@@ -229,10 +229,7 @@ async function PerformerContent({
   }[performer.category];
   const profilePath = `/${categoryPath}/${slug}`;
 
-  const imageSources = performer.imageUrls.flatMap((source) => {
-    const imageSrc = getImageSource(source);
-    return imageSrc ? [imageSrc] : [];
-  });
+  const imageSources = extractImageSources(performer.imageUrls);
   const detailGroups = profileInformationGroups.map((group) =>
     group.map(([label, key]) => ({
       label,

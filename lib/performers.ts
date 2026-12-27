@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { extractImageSources } from "@/lib/image-urls";
 
 export type Category = "pornstars" | "of-models" | "celebrities";
 
@@ -196,7 +197,7 @@ function toPerformer(row: PerformerRow): Performer {
     category: categoryFromValue(row.Category),
     name: row.Name,
     favorite: row.Favorite,
-    imageUrls: row["Profile Image URLs"] ?? [],
+    imageUrls: extractImageSources(row["Profile Image URLs"]),
     fields: toFieldStrings(row),
   };
 }

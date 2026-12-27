@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { extractImageSources } from "@/lib/image-urls";
 
 export const sceneFormSchema = z
   .object({
@@ -88,21 +89,13 @@ export const sceneFormSchema = z
 
     for (const field of [
       "sourceUrl",
-      "thumbnailUrls",
-      "videoStillUrls",
       "pictureSets",
       "videoLinks",
       "data18Urls",
     ]) {
       const raw =
         values[
-          field as
-            | "sourceUrl"
-            | "thumbnailUrls"
-            | "videoStillUrls"
-            | "pictureSets"
-            | "videoLinks"
-            | "data18Urls"
+          field as "sourceUrl" | "pictureSets" | "videoLinks" | "data18Urls"
         ];
       const urls = raw
         .split(/\r?\n/)
@@ -118,6 +111,24 @@ export const sceneFormSchema = z
             code: "custom",
             path: [field],
             message: "Enter valid http(s) URLs, one per line.",
+          });
+          break;
+        }
+      }
+    }
+
+    for (const field of ["thumbnailUrls", "videoStillUrls"] as const) {
+      const urls = values[field]
+        .split(/\r?\n/)
+        .map((value) => value.trim())
+        .filter(Boolean);
+      for (const value of urls) {
+        if (extractImageSources(value).length === 0) {
+          context.addIssue({
+            code: "custom",
+            path: [field],
+            message:
+              "Enter valid http(s) URLs or BBCode containing an [img] URL, one per line.",
           });
           break;
         }

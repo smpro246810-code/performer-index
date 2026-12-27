@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FullscreenImage } from "@/components/fullscreen-image";
-import { getImageSource } from "@/lib/image-urls";
+import { extractImageSources, getImageSource } from "@/lib/image-urls";
 
 export function SceneThumbnail({
   directSources,
@@ -18,10 +18,7 @@ export function SceneThumbnail({
   performerName: string;
   stopLinkNavigation?: boolean;
 }) {
-  const directImages = directSources.flatMap((source) => {
-    const url = getImageSource(source);
-    return url ? [url] : [];
-  });
+  const directImages = extractImageSources(directSources);
   const pageUrls = pageSources.flatMap((source) => {
     const url = getImageSource(source);
     return url ? [url] : [];
