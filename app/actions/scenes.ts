@@ -320,10 +320,10 @@ export async function createScene(
     try {
       const candidate = new URL(
         requestedReturn,
-        "https://profile-viewer.local",
+        "https://performer-index.local",
       );
       if (
-        candidate.origin === "https://profile-viewer.local" &&
+        candidate.origin === "https://performer-index.local" &&
         candidate.pathname === profilePath
       ) {
         returnHref = `${candidate.pathname}${candidate.search}${candidate.hash}`;
@@ -535,10 +535,10 @@ export async function deleteScene(
     try {
       const candidate = new URL(
         requestedReturn,
-        "https://profile-viewer.local",
+        "https://performer-index.local",
       );
       if (
-        candidate.origin === "https://profile-viewer.local" &&
+        candidate.origin === "https://performer-index.local" &&
         candidate.pathname === profilePath
       ) {
         returnHref = `${candidate.pathname}${candidate.search}${candidate.hash}`;
