@@ -11,8 +11,11 @@ export function AliasDetails({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const panelId = "profile-alias-details";
-  const shortAliases = aliases.map(
-    (alias) => alias.split(/\s+-\s+/, 1)[0]?.trim() ?? alias,
+  const shortAliases = aliases.map((alias) =>
+    (alias.split(/\s+-\s+/, 1)[0]?.trim() ?? alias).replace(
+      /\s*\([^)]*\)\s*$/,
+      "",
+    ),
   );
 
   return (

@@ -67,7 +67,6 @@ const heroFieldGroups = [
 ] as const;
 
 const titleCaseFields = new Set([
-  "Age Group",
   "Body Type",
   "Body Shape",
   "Breast Type",
@@ -243,19 +242,25 @@ async function PerformerContent({
   const breastTypeIsNatural =
     performer.fields["Breast Type"]?.trim().toLocaleLowerCase() ===
     "real / natural";
+  const breastTypeHasRemovedImplants =
+    performer.fields["Breast Type"]?.trim().toLocaleLowerCase() ===
+    "real (removed implants)";
   const aliases = (performer.fields.Aliases ?? "")
     .split(/\r?\n/)
     .map((alias) => alias.trim())
     .filter(Boolean);
   const rating = performer.fields.Rating?.trim() ?? "";
   const rank = performer.fields.Rank?.trim() ?? "";
+  const hasDied = Boolean(performer.fields.Died?.trim());
   const visibleHeroGroups = heroFieldGroups.map(({ title, fields }) => ({
     title,
     fields: fields
       .filter(
         ([label, key]) =>
+          (!hasDied || (label !== "Age" && label !== "Age Group")) &&
           (label !== "Died" || Boolean(performer.fields[key]?.trim())) &&
-          (label !== "Breast Implant Type" || !breastTypeIsNatural),
+          (label !== "Breast Implant Type" ||
+            (!breastTypeIsNatural && !breastTypeHasRemovedImplants)),
       )
       .map(([label, key]) => ({
         label,
