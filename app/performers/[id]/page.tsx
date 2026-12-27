@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getPerformerById, performerSlug } from "@/lib/performers";
+import { ProfileDetailSkeleton } from "@/components/profile-detail-skeleton";
 
 async function LegacyPerformerContent({
   params,
@@ -28,13 +29,7 @@ export default function LegacyPerformerProfile({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="detail-loading" role="status">
-          Loading profile…
-        </div>
-      }
-    >
+    <Suspense fallback={<ProfileDetailSkeleton />}>
       <LegacyPerformerContent params={params} />
     </Suspense>
   );
