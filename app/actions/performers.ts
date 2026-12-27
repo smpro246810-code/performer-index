@@ -111,9 +111,10 @@ export async function updatePerformer(
   const supabase = await createClient();
   const { error } = await supabase
     .from("Performers")
-    .update(
-      result.values as Database["public"]["Tables"]["Performers"]["Update"],
-    )
+    .update({
+      ...(result.values as Database["public"]["Tables"]["Performers"]["Update"]),
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", id);
   if (error) return { error: `Could not update profile: ${error.message}` };
 

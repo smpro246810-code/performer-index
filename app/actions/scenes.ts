@@ -152,7 +152,11 @@ async function ensureSceneIdentity(
 
   const { data: correctedScene, error: correctionError } = await supabase
     .from("Scenes")
-    .update({ Name: expectedName, Title: expectedTitle })
+    .update({
+      Name: expectedName,
+      Title: expectedTitle,
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", sceneId)
     .select("Name, Title")
     .maybeSingle();
@@ -422,7 +426,10 @@ export async function updateScene(
 
   const { data: updatedScene, error: updateError } = await supabase
     .from("Scenes")
-    .update(sceneValuesFromForm(values, mainPerformer.name))
+    .update({
+      ...sceneValuesFromForm(values, mainPerformer.name),
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", sceneId)
     .select("id")
     .maybeSingle();
