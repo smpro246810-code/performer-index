@@ -184,6 +184,8 @@ function pageHref(path: string, filters: SceneFilters, page: number): string {
   if (filters.q) params.set("q", filters.q);
   if (filters.sort && filters.sort !== "id") params.set("sort", filters.sort);
   if (filters.direction === "desc") params.set("direction", "desc");
+  if (filters.dataColumns?.length && filters.dataMode === "missing")
+    params.set("dataMode", "missing");
   for (const [key, values] of [
     ["maleTagPartner", filters.maleTagPartner],
     ["femaleTagPartner", filters.femaleTagPartner],

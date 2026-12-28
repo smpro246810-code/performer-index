@@ -213,6 +213,11 @@ async function PerformerContent({
     networkStudio: allValues(search.networkStudio),
     siteWebserie: allValues(search.siteWebserie),
     dataColumns: allValues(search.dataColumns),
+    dataMode: (allValues(search.dataMode).includes("has")
+      ? "has"
+      : allValues(search.dataMode).includes("missing")
+        ? "missing"
+        : "has") as "has" | "missing",
     sort: firstValue(search.sort) || "created_at",
     direction: firstValue(search.direction) || "asc",
     page: Math.max(1, Number.parseInt(firstValue(search.page), 10) || 1),

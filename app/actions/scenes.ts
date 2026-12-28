@@ -23,6 +23,32 @@ function lines(value: string) {
   ];
 }
 
+function databaseSceneError(error: unknown, action: "save" | "update"): string {
+  const databaseError =
+    error && typeof error === "object"
+      ? (error as {
+          code?: string;
+          constraint?: string;
+          message?: string;
+        })
+      : {};
+  const duplicateKeyText = [databaseError.constraint, databaseError.message]
+    .filter(Boolean)
+    .join(" ");
+
+  if (
+    databaseError.code === "23505" &&
+    duplicateKeyText.includes("Data18/IAFD URL")
+  ) {
+    return "A scene with the same Data18/IAFD URL already exists. Please use a unique Data18/IAFD URL.";
+  }
+
+  const message = databaseError.message ?? "Unknown database error.";
+  return action === "save"
+    ? `Could not save scene: ${message}`
+    : `Could not update scene: ${message}`;
+}
+
 async function findTaggedPerformerIds(
   supabase: Awaited<ReturnType<typeof createClient>>,
   names: string[],
@@ -277,7 +303,7 @@ export async function createScene(
     .single();
   if (error || !scene)
     return {
-      error: `Could not save scene: ${error?.message ?? "Unknown database error."}`,
+      error: databaseSceneError(error, "save"),
     };
 
   const identityResult = await ensureSceneIdentity(
@@ -433,8 +459,7 @@ export async function updateScene(
     .eq("id", sceneId)
     .select("id")
     .maybeSingle();
-  if (updateError)
-    return { error: `Could not update scene: ${updateError.message}` };
+  if (updateError) return { error: databaseSceneError(updateError, "update") };
   if (!updatedScene)
     return {
       error: "This scene could not be updated. It may have been deleted.",

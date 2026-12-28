@@ -74,6 +74,7 @@ function queryHref(
     birthplace: string[];
     simpCity: string[];
     dataColumns: string[];
+    dataMode: "has" | "missing";
     sort: string;
     direction: string;
   },
@@ -204,6 +205,11 @@ async function DirectoryContent({
     birthplace: allValues(params.birthplace),
     simpCity: allValues(params.simpCity),
     dataColumns: allValues(params.dataColumns),
+    dataMode: (allValues(params.dataMode).includes("has")
+      ? "has"
+      : allValues(params.dataMode).includes("missing")
+        ? "missing"
+        : "has") as "has" | "missing",
     sort: performerSortOptions.includes(
       requestedSort as (typeof performerSortOptions)[number],
     )
@@ -360,6 +366,7 @@ async function DirectoryContent({
                         birthplace: [],
                         simpCity: [],
                         dataColumns: [],
+                        dataMode: "has",
                       },
                       1,
                     )}
@@ -554,7 +561,6 @@ async function DirectoryContent({
                     label="Pubic Hair"
                     name="pubicHair"
                     options={pageResult.filterOptions.pubicHair}
-                    preserveOptionText
                     placeholder="Pubic Hair"
                     defaultValue={filters.pubicHair}
                   />
@@ -574,10 +580,31 @@ async function DirectoryContent({
                 </div>
               </fieldset>
               <fieldset className="filter-group filter-group--profile-data">
-                <legend>Profile Data</legend>
+                <legend>Match Profiles With</legend>
                 <div className="filter-group__fields filter-group__fields--profile-data-row">
+                  <div className="profile-data-mode">
+                    <div className="profile-data-mode__switch">
+                      <span>Missing value</span>
+                      <label className="toggle-switch">
+                        <input
+                          aria-label="Match profiles with selected fields"
+                          name="dataMode"
+                          type="checkbox"
+                          role="switch"
+                          value="has"
+                          defaultChecked={filters.dataMode !== "missing"}
+                        />
+                        <span
+                          className="toggle-switch__track"
+                          aria-hidden="true"
+                        />
+                      </label>
+                      <span>Has value</span>
+                    </div>
+                    <input type="hidden" name="dataMode" value="missing" />
+                  </div>
                   <MultiSelectCombobox
-                    label="Has Value"
+                    label="Profile fields"
                     name="dataColumns"
                     options={profileDataFilterOptions}
                     preserveOptionText
@@ -585,15 +612,9 @@ async function DirectoryContent({
                     placeholder="Select fields"
                     defaultValue={filters.dataColumns}
                   />
-                  <div className="filter-bar__actions filter-bar__actions--profile-data filter-bar__actions--profile-data-desktop">
-                    <ResetFiltersButton className="filter-reset" />
-                    <button className="filter-submit" type="submit">
-                      Apply
-                    </button>
-                  </div>
                 </div>
               </fieldset>
-              <div className="filter-bar__actions filter-bar__actions--profile-data-mobile">
+              <div className="filter-bar__actions filter-bar__actions--profile-data">
                 <ResetFiltersButton className="filter-reset" />
                 <button className="filter-submit" type="submit">
                   Apply

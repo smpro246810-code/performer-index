@@ -287,9 +287,27 @@ export function SceneFiltersBar({
         <div className="scene-filter-bar__data-actions">
           <fieldset className="filter-group filter-group--others filter-group--scene-data">
             <legend>Scene Data</legend>
-            <div className="filter-group__fields">
+            <div className="filter-group__fields scene-filter-bar__scene-data-fields">
+              <div className="profile-data-mode">
+                <div className="profile-data-mode__switch">
+                  <span>Missing value</span>
+                  <label className="toggle-switch">
+                    <input
+                      aria-label="Match scenes missing the selected fields"
+                      name="dataMode"
+                      type="checkbox"
+                      role="switch"
+                      value="has"
+                      defaultChecked={filters.dataMode !== "missing"}
+                    />
+                    <span className="toggle-switch__track" aria-hidden="true" />
+                  </label>
+                  <span>Has value</span>
+                </div>
+                <input type="hidden" name="dataMode" value="missing" />
+              </div>
               <MultiSelectCombobox
-                label="Has Value"
+                label="Scene fields"
                 name="dataColumns"
                 options={options.dataColumns}
                 preserveOptionText

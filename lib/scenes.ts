@@ -39,6 +39,7 @@ export type SceneFilters = {
   networkStudio?: string[];
   siteWebserie?: string[];
   dataColumns?: string[];
+  dataMode?: "has" | "missing";
   sort?: string;
   direction?: string;
   page?: number;
@@ -46,6 +47,23 @@ export type SceneFilters = {
 };
 type SceneRow =
   import("@/lib/supabase/database.types").Database["public"]["Tables"]["Scenes"]["Row"];
+
+function hasSceneDataValue(row: SceneRow, selectedColumn: string): boolean {
+  const column = sceneDataFilterOptions.find(
+    (option) => option.toLocaleLowerCase() === selectedColumn,
+  );
+  if (!column) return false;
+  if (column === "Favorite") return row.Favorite === true;
+  if (column === "Is VR Video?") return row["Is VR Video?"] === true;
+  if (column === "TeleSave?") return row["TeleSave?"] === true;
+  const value = row[column as keyof SceneRow];
+  if (typeof value === "string") return Boolean(value.trim());
+  if (Array.isArray(value))
+    return value.some(
+      (item) => typeof item === "string" && Boolean(item.trim()),
+    );
+  return value !== null && value !== undefined;
+}
 
 export const sceneDataFilterOptions = [
   "Favorite",
@@ -265,8 +283,13 @@ export async function getScenesForPerformer(
   const network = normalizeValues(filters.networkStudio),
     site = network.length ? normalizeValues(filters.siteWebserie) : [];
   const dataColumns = normalizeValues(filters.dataColumns);
-  const rows = scenes.filter(
-    (row) =>
+  const rows = scenes.filter((row) => {
+    const matchesDataColumns =
+      !dataColumns.length ||
+      (filters.dataMode === "missing"
+        ? dataColumns.every((column) => !hasSceneDataValue(row, column))
+        : dataColumns.some((column) => hasSceneDataValue(row, column)));
+    return (
       (!q || `${row.Title} ${row.Name}`.toLocaleLowerCase().includes(q)) &&
       selected(row["Male Tag Partners"], male) &&
       selected(row["Female Tag Partners"], female) &&
@@ -274,24 +297,9 @@ export async function getScenesForPerformer(
         network.includes((row["Network/Studio"] ?? "").toLocaleLowerCase())) &&
       (!site.length ||
         site.includes((row["Site/Webserie"] ?? "").toLocaleLowerCase())) &&
-      (!dataColumns.length ||
-        dataColumns.some((selectedColumn) => {
-          const column = sceneDataFilterOptions.find(
-            (option) => option.toLocaleLowerCase() === selectedColumn,
-          );
-          if (!column) return false;
-          if (column === "Favorite") return row.Favorite === true;
-          if (column === "Is VR Video?") return row["Is VR Video?"] === true;
-          if (column === "TeleSave?") return row["TeleSave?"] === true;
-          const value = row[column as keyof SceneRow];
-          if (typeof value === "string") return Boolean(value.trim());
-          if (Array.isArray(value))
-            return value.some(
-              (item) => typeof item === "string" && Boolean(item.trim()),
-            );
-          return value !== null && value !== undefined;
-        })),
-  );
+      matchesDataColumns
+    );
+  });
 
   const optionSets = {
     maleTagPartner: new Set<string>(),

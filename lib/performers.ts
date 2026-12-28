@@ -153,6 +153,7 @@ type ListPerformersInput = {
   birthplace?: string[];
   simpCity?: string[];
   dataColumns?: string[];
+  dataMode?: "has" | "missing";
   sort?: string;
   direction?: string;
   page?: number;
@@ -227,6 +228,7 @@ function performanceCategory(value: string): string {
 
 function uniqueOptionValues(
   values: Array<string | null | undefined>,
+  sortAlphabetically = false,
 ): string[] {
   const seen = new Set<string>();
   const options: string[] = [];
@@ -234,6 +236,11 @@ function uniqueOptionValues(
     if (value == null || !value.trim() || seen.has(value)) continue;
     seen.add(value);
     options.push(value);
+  }
+  if (sortAlphabetically) {
+    options.sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" }),
+    );
   }
   return options;
 }
@@ -362,9 +369,8 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     )
       return false;
 
-    if (
-      selectedDataColumns.length &&
-      !selectedDataColumns.some((selectedColumn) => {
+    if (selectedDataColumns.length) {
+      const hasSelectedValue = (selectedColumn: string) => {
         const column = profileDataFilterOptions.find(
           (option) => option.toLocaleLowerCase() === selectedColumn,
         );
@@ -395,9 +401,13 @@ export async function listPerformers(input: ListPerformersInput = {}) {
             (item) => typeof item === "string" && Boolean(item.trim()),
           );
         return value !== null && value !== undefined;
-      })
-    )
-      return false;
+      };
+      const matchesDataColumns =
+        input.dataMode === "missing"
+          ? selectedDataColumns.every((column) => !hasSelectedValue(column))
+          : selectedDataColumns.some(hasSelectedValue);
+      if (!matchesDataColumns) return false;
+    }
 
     return true;
   });
@@ -545,14 +555,23 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     filterOptions: {
       professions: uniqueOptionValues(
         data.flatMap((row) => row.Professions ?? []),
+        true,
       ),
-      sexuality: uniqueOptionValues(data.map((row) => row.Sexuality)),
+      sexuality: uniqueOptionValues(
+        data.map((row) => row.Sexuality),
+        true,
+      ),
       hairColor: uniqueOptionValues(
         data.flatMap((row) => row["Hair Color"] ?? []),
+        true,
       ),
-      eyeColor: uniqueOptionValues(data.map((row) => row["Eye Color"])),
+      eyeColor: uniqueOptionValues(
+        data.map((row) => row["Eye Color"]),
+        true,
+      ),
       pubicHair: uniqueOptionValues(
         data.flatMap((row) => row["Pubic Hair"] ?? []),
+        true,
       ),
       performances: uniqueOptionValues(
         data.flatMap((row) =>
@@ -561,6 +580,7 @@ export async function listPerformers(input: ListPerformersInput = {}) {
       ),
       birthplace: uniqueOptionValues(
         data.map((row) => countryFromBirthplace(row.Birthplace)),
+        true,
       ),
       simpCity: ["XXX", "OF", "Insta", "Celeb"],
     },
