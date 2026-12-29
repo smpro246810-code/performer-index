@@ -60,6 +60,52 @@ export function extractImageSources(value: unknown): string[] {
   return sources;
 }
 
+export function extractPictureSetImageSources(value: unknown): string[] {
+  const sources: string[] = [];
+
+  const addSource = (candidate: string) => {
+    const source = getImageSource(candidate.trim());
+    if (source && !sources.includes(source)) sources.push(source);
+  };
+
+  const readString = (entry: string) => {
+    const imageTags = /\[img(?:=([^\]\s]+))?\s*\]([\s\S]*?)\[\/img\]/gi;
+    let match: RegExpExecArray | null;
+
+    while ((match = imageTags.exec(entry))) {
+      addSource(match[1]?.trim() || match[2]?.trim() || "");
+    }
+
+    const standaloneImageTags = /\[img=([^\]\s]+)\]/gi;
+    while ((match = standaloneImageTags.exec(entry))) {
+      addSource(match[1]?.trim() || "");
+    }
+
+    const directUrls = entry.match(/https?:\/\/[^\s<>\[\]]+/gi) ?? [];
+    for (const candidate of directUrls) {
+      const cleaned = candidate.replace(/[),.;]+$/, "");
+      try {
+        const pathname = new URL(cleaned).pathname;
+        if (/\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i.test(pathname)) {
+          addSource(cleaned);
+        }
+      } catch {
+        // Ignore malformed URLs.
+      }
+    }
+  };
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (typeof item === "string") readString(item);
+    }
+  } else if (typeof value === "string") {
+    readString(value);
+  }
+
+  return sources;
+}
+
 export function isHttpUrl(value: string): boolean {
   try {
     const url = new URL(value);

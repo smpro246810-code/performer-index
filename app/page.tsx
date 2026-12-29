@@ -27,7 +27,10 @@ import {
   type Category,
   type Performer,
 } from "@/lib/performers";
-import { extractImageSources } from "@/lib/image-urls";
+import {
+  extractImageSources,
+  extractPictureSetImageSources,
+} from "@/lib/image-urls";
 import { getCurrentRole } from "@/lib/auth/roles";
 import { getPerformerCustomOptions } from "@/lib/custom-options";
 
@@ -102,7 +105,10 @@ function ProfileCard({
   canFavorite: boolean;
   eagerImage?: boolean;
 }) {
-  const imageSources = extractImageSources(performer.imageUrls);
+  const profileImageSources = extractImageSources(performer.imageUrls);
+  const imageSources = profileImageSources.length
+    ? profileImageSources
+    : extractPictureSetImageSources(performer.fields["Picture Sets"]);
   const imageSrc = imageSources[0];
 
   return (

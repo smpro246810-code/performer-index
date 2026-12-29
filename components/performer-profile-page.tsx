@@ -16,7 +16,11 @@ import {
   type Category,
 } from "@/lib/performers";
 import { getScenesForPerformer } from "@/lib/scenes";
-import { extractImageSources, isHttpUrl } from "@/lib/image-urls";
+import {
+  extractImageSources,
+  extractPictureSetImageSources,
+  isHttpUrl,
+} from "@/lib/image-urls";
 import { getCurrentRole } from "@/lib/auth/roles";
 
 const heroFieldGroups = [
@@ -235,6 +239,9 @@ async function PerformerContent({
   const profilePath = `/${categoryPath}/${slug}`;
 
   const imageSources = extractImageSources(performer.imageUrls);
+  const pictureSetImageSources = extractPictureSetImageSources(
+    performer.fields["Picture Sets"],
+  ).filter((source) => !imageSources.includes(source));
   const detailGroups = profileInformationGroups.map((group) =>
     group.map(([label, key]) => ({
       label,
@@ -303,6 +310,7 @@ async function PerformerContent({
         key={performer.id}
         name={performer.name}
         sources={imageSources}
+        pictureSetSources={pictureSetImageSources}
         badge={categoryBadgeLabels[performer.category]}
         performerId={performer.id}
         favorite={performer.favorite}

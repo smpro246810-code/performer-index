@@ -61,6 +61,7 @@ export const profileDataFilterOptions = [
   "Retired?",
   "Dead?",
   "TeleSave?",
+  "SimpCity?",
   "Last Simp Seen?",
   "Profile Image URLs",
   "Babepedia",
@@ -395,6 +396,13 @@ export async function listPerformers(input: ListPerformersInput = {}) {
             (typeof value === "string" &&
               value.trim().toLocaleLowerCase() === "yes")
           );
+        if (column === "SimpCity?")
+          return Object.values(simpCityFields).some((field) => {
+            const simpcityValue = row[field];
+            return (
+              typeof simpcityValue === "string" && Boolean(simpcityValue.trim())
+            );
+          });
         if (typeof value === "string") return Boolean(value.trim());
         if (Array.isArray(value))
           return value.some(

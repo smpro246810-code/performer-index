@@ -3157,6 +3157,35 @@ select {
   font-weight: 700;
 }
 
+.detail-gallery__heading-actions {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.detail-gallery__toggle {
+  background: var(--forest);
+  border: 1px solid var(--forest);
+  border-radius: 4px;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  min-height: 32px;
+  padding: 0 11px;
+}
+
+.detail-gallery__toggle:hover,
+.detail-gallery__toggle:focus-visible {
+  background: #315947;
+}
+
+.detail-gallery__toggle:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 3px;
+}
+
 .scene-grid {
   display: grid;
   gap: 16px;
