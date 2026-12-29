@@ -89,6 +89,7 @@ type SceneRow = {
   "Video Links": string[] | null;
   "Source URL": string | null;
   "Data18/IAFD URL": string[] | null;
+  "Data18 Scene Id": string | null;
   TeleLabel: string | null;
   "Is VR Video?": boolean | null;
   "TeleSave?": boolean | null;

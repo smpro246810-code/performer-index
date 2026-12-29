@@ -18,6 +18,7 @@ const sortLabels: Record<SceneSort, string> = {
   created_at: "Created At",
   updated_at: "Updated At",
   "release-date": "Release Date",
+  "data18-id": "Data18 Scene Id",
   duration: "Duration",
   title: "Title",
 };

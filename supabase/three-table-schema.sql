@@ -89,6 +89,7 @@ create table if not exists public."Scenes" (
   "Video Links" text[] null,
   "Source URL" text null,
   "Data18/IAFD URL" text[] null,
+  "Data18 Scene Id" text null,
   "TeleLabel" text null,
   "Is VR Video?" boolean null,
   "TeleSave?" boolean null,

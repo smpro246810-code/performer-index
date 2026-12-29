@@ -24,7 +24,12 @@ export type Scene = {
   metadata?: Record<string, unknown>;
 };
 export type SceneSort =
-  "created_at" | "updated_at" | "release-date" | "duration" | "title";
+  | "created_at"
+  | "updated_at"
+  | "release-date"
+  | "data18-id"
+  | "duration"
+  | "title";
 export type SceneFilterOptions = {
   maleTagPartner: string[];
   femaleTagPartner: string[];
@@ -90,6 +95,12 @@ export function sceneTitleSlug(title: string): string {
 function values(items: string[] | null | undefined) {
   return (items ?? []).map((item) => item.trim()).filter(Boolean);
 }
+
+function data18SceneId(row: SceneRow): number | null {
+  const match = /^#?\s*(\d+)$/.exec(row["Data18 Scene Id"]?.trim() ?? "");
+  return match ? Number(match[1]) : null;
+}
+
 function durationLabel(value: number | null) {
   if (value == null) return "";
   const hours = Math.floor(value / 3600),
@@ -322,6 +333,7 @@ export async function getScenesForPerformer(
     "created_at",
     "updated_at",
     "release-date",
+    "data18-id",
     "duration",
     "title",
   ];
@@ -330,6 +342,14 @@ export async function getScenesForPerformer(
     : "created_at";
   const direction = filters.direction === "desc" ? -1 : 1;
   rows.sort((a, b) => {
+    if (sort === "data18-id") {
+      const firstId = data18SceneId(a);
+      const secondId = data18SceneId(b);
+      if (firstId === null) return secondId === null ? 0 : 1;
+      if (secondId === null) return -1;
+      return (firstId - secondId) * direction;
+    }
+
     const result =
       sort === "created_at"
         ? a.created_at.localeCompare(b.created_at)
