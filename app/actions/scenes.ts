@@ -9,6 +9,7 @@ import { sceneFormSchema, type SceneFormValues } from "@/lib/scene-form-schema";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { sceneTitleSlug } from "@/lib/scenes";
+import { formatSceneTitle } from "@/lib/format";
 
 export type CreateSceneState = { error?: string };
 
@@ -96,7 +97,29 @@ function durationSeconds(values: SceneFormValues) {
 
 function teleLabelFromForm(values: SceneFormValues, mainPerformerName: string) {
   const clean = (value: string) => value.replace(/\s*\{\d+\}/g, "").trim();
-  const performers = [mainPerformerName, ...lines(values.femaleTagPartners)]
+  const femaleNames = lines(values.femaleTagPartners)
+    .map(clean)
+    .filter(Boolean);
+  const transNames = lines(values.transTagPartners).map(clean).filter(Boolean);
+  const transKeys = new Set(
+    transNames.map((name) =>
+      name.normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " "),
+    ),
+  );
+  const performers = [
+    mainPerformerName,
+    ...femaleNames.filter(
+      (name) =>
+        !transKeys.has(
+          name
+            .normalize("NFKC")
+            .trim()
+            .toLocaleLowerCase()
+            .replace(/\s+/g, " "),
+        ),
+    ),
+    ...transNames.map((name) => `${name} (Trans)`),
+  ]
     .map(clean)
     .filter(Boolean);
   const uniquePerformers = [
@@ -113,7 +136,7 @@ function teleLabelFromForm(values: SceneFormValues, mainPerformerName: string) {
     .filter(Boolean)
     .join(" - ");
   const networkPart = networkAndSite ? ` (# ${networkAndSite})` : "";
-  const title = clean(values.title);
+  const title = formatSceneTitle(clean(values.title));
   const titlePart = title ? ` (~ ${title})` : "";
 
   return `${performerPart}${networkPart}${titlePart}`;
@@ -153,6 +176,7 @@ function sceneValuesFromForm(
           : null,
     "Male Tag Partners": lines(values.maleTagPartners),
     "Female Tag Partners": lines(values.femaleTagPartners),
+    "Trans Tag Partners": lines(values.transTagPartners),
   };
 }
 
@@ -267,6 +291,7 @@ export async function createScene(
   }
   const taggedPerformerNames = [
     ...lines(values.femaleTagPartners),
+    ...lines(values.transTagPartners),
     ...lines(values.maleTagPartners),
   ];
   const taggedPerformerResult = await findTaggedPerformerIds(

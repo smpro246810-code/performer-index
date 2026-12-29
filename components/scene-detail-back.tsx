@@ -28,9 +28,11 @@ export function readSceneReturnPosition(): SceneReturnPosition | null {
 export function SceneCardLink({
   href,
   children,
+  className = "scene-card",
 }: {
   href: string;
   children: ReactNode;
+  className?: string;
 }) {
   function rememberPosition(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -58,7 +60,7 @@ export function SceneCardLink({
   }
 
   return (
-    <Link className="scene-card" href={href} onClick={rememberPosition}>
+    <Link className={className} href={href} onClick={rememberPosition}>
       {children}
     </Link>
   );

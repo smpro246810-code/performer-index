@@ -14,6 +14,10 @@ import { SceneThumbnail } from "@/components/scene-thumbnail";
 import { FavoriteToggle } from "@/components/favorite-toggle";
 import { SceneVideoStills } from "@/components/scene-video-stills";
 import {
+  CollectionValueLink,
+  RestoreReturnScrollPosition,
+} from "@/components/collection-navigation";
+import {
   findPerformerDirectoryEntries,
   getPerformerBySlug,
   performerSlug as createPerformerSlug,
@@ -75,6 +79,42 @@ function formatDuration(value: unknown): string {
   return parts.length ? parts.join(", ") : "0 sec";
 }
 
+function sceneCategoryEntries(value: unknown): Array<[string, string[]]> {
+  let categories = value;
+  if (typeof categories === "string") {
+    try {
+      categories = JSON.parse(categories) as unknown;
+    } catch {
+      return [];
+    }
+  }
+  if (
+    !categories ||
+    typeof categories !== "object" ||
+    Array.isArray(categories)
+  )
+    return [];
+  return Object.entries(categories).flatMap(([label, categoryValue]) => {
+    if (typeof categoryValue === "string" && categoryValue.trim())
+      return [
+        [
+          label,
+          categoryValue
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter(Boolean),
+        ] as [string, string[]],
+      ];
+    if (typeof categoryValue === "number" || typeof categoryValue === "boolean")
+      return [[label, [String(categoryValue)]] as [string, string[]]];
+    return [];
+  });
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 const categoryPaths: Record<Category, string> = {
   pornstars: "pornstar",
   "of-models": "model",
@@ -98,6 +138,7 @@ async function SceneDetailContent({
   const performerSlug = firstValue(query.performer);
   const categoryValue = firstValue(query.category);
   const sceneId = firstValue(query.id);
+  const requestedReturn = firstValue(query.return);
 
   if (
     !performerSlug ||
@@ -108,6 +149,13 @@ async function SceneDetailContent({
   }
 
   const category = categoryValue as Category;
+  const sceneDetailParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    for (const item of Array.isArray(value) ? value : value ? [value] : [])
+      sceneDetailParams.append(key, item);
+  }
+  const sceneDetailQuery = sceneDetailParams.toString();
+  const sceneDetailHref = `/scenes/${slug}${sceneDetailQuery ? `?${sceneDetailQuery}` : ""}`;
   const performer = await getPerformerBySlug(performerSlug);
   if (!performer || performer.category !== category) notFound();
 
@@ -115,6 +163,10 @@ async function SceneDetailContent({
   if (!scene || sceneTitleSlug(scene.title) !== slug) notFound();
   const detailDuration = formatDuration(scene.metadata?.Duration);
   const role = await getCurrentRole();
+  const backHref =
+    requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")
+      ? requestedReturn
+      : `/${categoryPaths[category]}/${performerSlug}`;
 
   const scenePerformers = [
     scene.mainPerformer || performer.name,
@@ -136,6 +188,21 @@ async function SceneDetailContent({
       entry,
     ]),
   );
+  const categoryEntries = sceneCategoryEntries(scene.metadata?.Categories);
+  const story = displayValue(scene.metadata?.Story).trim();
+  const storyPerformerNames = directoryPerformers
+    .map((entry) => entry.name.trim())
+    .filter(Boolean)
+    .sort((first, second) => second.length - first.length);
+  const storyParts =
+    story && storyPerformerNames.length
+      ? story.split(
+          new RegExp(
+            `(${storyPerformerNames.map(escapeRegExp).join("|")})`,
+            "gi",
+          ),
+        )
+      : [story];
   const editParams = new URLSearchParams({
     performer: createPerformerSlug(performer.name),
     category,
@@ -148,7 +215,6 @@ async function SceneDetailContent({
   const rightMetadataLabels = [
     "Source URL",
     "Data18/IAFD URL",
-    "Video Quality",
     "Telegram Link",
   ];
   const renderMetadataField = (label: string) => {
@@ -201,9 +267,10 @@ async function SceneDetailContent({
 
   return (
     <main className="site-shell scene-detail-page">
+      <RestoreReturnScrollPosition />
       <SceneScrollRestoration />
       <div className="scene-detail__toolbar">
-        <SceneDetailBack href={`/${categoryPaths[category]}/${performerSlug}`}>
+        <SceneDetailBack href={backHref}>
           <span aria-hidden="true">←</span> Back to {performer.name}&apos;s
           scenes
         </SceneDetailBack>
@@ -309,7 +376,12 @@ async function SceneDetailContent({
                     </svg>
                     <span className="scene-detail__fact-copy">
                       <strong>Studio:</strong>
-                      <span>{scene.studio}</span>
+                      <CollectionValueLink
+                        href={`/scenes/by/studio/${sceneTitleSlug(scene.studio)}`}
+                        value={scene.studio}
+                        returnLabel={`Back to ${scene.title}`}
+                        returnHref={sceneDetailHref}
+                      />
                     </span>
                   </span>
                 ) : null}
@@ -321,10 +393,58 @@ async function SceneDetailContent({
                     </svg>
                     <span className="scene-detail__fact-copy">
                       <strong>Site:</strong>
-                      <span>{scene.site}</span>
+                      <CollectionValueLink
+                        href={`/scenes/by/site/${sceneTitleSlug(scene.site)}`}
+                        value={scene.site}
+                        returnLabel={`Back to ${scene.title}`}
+                        returnHref={sceneDetailHref}
+                      />
                     </span>
                   </span>
                 ) : null}
+              </div>
+            ) : null}
+            {categoryEntries.length ? (
+              <div className="scene-detail__text-row scene-detail__categories-row">
+                <span className="scene-detail__categories">
+                  {categoryEntries.map(([label, tags]) => (
+                    <span key={label}>
+                      <strong>{label}:</strong>{" "}
+                      {tags.map((tag, tagIndex) => (
+                        <span key={`${label}-${tag}-${tagIndex}`}>
+                          {tagIndex > 0 ? ", " : null}
+                          <CollectionValueLink
+                            href={`/scenes/by/tags/${sceneTitleSlug(label)}/${sceneTitleSlug(tag)}`}
+                            value={tag}
+                            returnLabel={`Back to ${scene.title}`}
+                            returnHref={sceneDetailHref}
+                          />
+                        </span>
+                      ))}
+                    </span>
+                  ))}
+                </span>
+              </div>
+            ) : null}
+            {story ? (
+              <div className="scene-detail__text-row scene-detail__story-row">
+                <span>
+                  {storyParts.map((part, index) => {
+                    const directoryPerformer = directoryPerformersByName.get(
+                      part.toLocaleLowerCase(),
+                    );
+                    return directoryPerformer ? (
+                      <Link
+                        key={`story-${index}`}
+                        href={`/${categoryPaths[directoryPerformer.category as Category]}/${createPerformerSlug(directoryPerformer.name)}`}
+                      >
+                        {part}
+                      </Link>
+                    ) : (
+                      <span key={`story-${index}`}>{part}</span>
+                    );
+                  })}
+                </span>
               </div>
             ) : null}
             {/* <button className="scene-detail__watch" type="button">

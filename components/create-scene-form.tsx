@@ -43,6 +43,7 @@ const sceneFieldLabels: Record<string, string> = {
   teleSave: "TeleSave?",
   maleTagPartners: "Male Tag Partners",
   femaleTagPartners: "Female Tag Partners",
+  transTagPartners: "Trans Tag Partners",
 };
 
 function asLocalDate(value: string): Date | null {
@@ -312,6 +313,7 @@ const defaultValues: SceneFormValues = {
   teleSave: "",
   maleTagPartners: "",
   femaleTagPartners: "",
+  transTagPartners: "",
 };
 
 export function SceneForm({

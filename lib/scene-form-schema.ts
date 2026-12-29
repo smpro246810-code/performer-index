@@ -22,6 +22,7 @@ export const sceneFormSchema = z
     telegramLink: z.string(),
     maleTagPartners: z.string(),
     femaleTagPartners: z.string(),
+    transTagPartners: z.string(),
   })
   .superRefine((values, context) => {
     if (!values.title.trim()) {

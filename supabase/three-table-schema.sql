@@ -78,6 +78,7 @@ create table if not exists public."Scenes" (
   "Release Date" date null,
   "Duration" integer null,
   "Female Tag Partners" text[] null,
+  "Trans Tag Partners" text[] null,
   "Male Tag Partners" text[] null,
   "Network/Studio" text null,
   "Site/Webserie" text null,
@@ -97,6 +98,9 @@ create table if not exists public."Scenes" (
   "Favorite" boolean not null default false,
   constraint "Scenes_pkey" primary key (id)
 );
+
+alter table public."Scenes"
+  add column if not exists "Trans Tag Partners" text[] null;
 
 create table if not exists public."ScenePerformers" (
   scene_id uuid not null,

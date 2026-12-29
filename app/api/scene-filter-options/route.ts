@@ -1,5 +1,5 @@
 import { getPerformerBySlug, type Category } from "@/lib/performers";
-import { getScenesForPerformer } from "@/lib/scenes";
+import { getScenesForCollection, getScenesForPerformer } from "@/lib/scenes";
 
 const validCategories = new Set<Category>([
   "pornstars",
@@ -16,6 +16,31 @@ export async function GET(request: Request) {
     .map((value) => value.trim())
     .filter(Boolean)
     .slice(0, 100);
+
+  const tagCategory = url.searchParams.get("tagCategory")?.trim() ?? "";
+  const tagValue = url.searchParams.get("tagValue")?.trim() ?? "";
+
+  if (tagCategory || tagValue) {
+    if (
+      !tagCategory ||
+      !tagValue ||
+      tagCategory.length > 160 ||
+      tagValue.length > 300 ||
+      networkStudio.length === 0
+    ) {
+      return Response.json({ siteWebserie: [] }, { status: 400 });
+    }
+    const result = await getScenesForCollection(
+      "tag",
+      tagValue,
+      { networkStudio, pageSize: 1 },
+      tagCategory,
+    );
+    return Response.json(
+      { siteWebserie: result.filterOptions.siteWebserie },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   if (
     !slug ||

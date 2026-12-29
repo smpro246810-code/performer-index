@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useGridLoading } from "@/components/grid-loading";
 import { MobileFilterPanel } from "@/components/mobile-filter-panel";
 import { MultiSelectCombobox } from "@/components/multi-select-combobox";
+import { SceneTagFilter } from "@/components/scene-tag-filter";
 import type { Category } from "@/lib/performers";
 import type { SceneFilterOptions, SceneFilters, SceneSort } from "@/lib/scenes";
 
@@ -31,12 +32,20 @@ export function SceneFiltersBar({
   category,
   filters,
   options,
+  showData18Sort = true,
+  collectionFilterMode = "performer",
+  tagCategory,
+  tagValue,
 }: {
   path: string;
-  performerSlug: string;
-  category: Category;
+  performerSlug?: string;
+  category?: Category;
   filters: SceneFilters;
   options: SceneFilterOptions;
+  showData18Sort?: boolean;
+  collectionFilterMode?: "performer" | "studio" | "site" | "tag";
+  tagCategory?: string;
+  tagValue?: string;
 }) {
   const router = useRouter();
   const { setPending } = useGridLoading();
@@ -51,9 +60,16 @@ export function SceneFiltersBar({
     filters.networkStudio?.length ? (filters.siteWebserie ?? []) : [],
   );
   const [siteOptions, setSiteOptions] = useState(options.siteWebserie);
-  const [loadedNetworkKey, setLoadedNetworkKey] = useState("");
+  const [loadedNetworkKey, setLoadedNetworkKey] = useState(
+    filters.networkStudio?.length ? JSON.stringify(filters.networkStudio) : "",
+  );
   const networkKey = JSON.stringify(networkSelection);
-  const availableSiteOptions = networkSelection.length ? siteOptions : [];
+  const availableSiteOptions =
+    collectionFilterMode === "studio"
+      ? options.siteWebserie
+      : networkSelection.length
+        ? siteOptions
+        : [];
   const isSiteOptionsLoading =
     networkSelection.length > 0 && loadedNetworkKey !== networkKey;
 
@@ -85,8 +101,14 @@ export function SceneFiltersBar({
   useEffect(() => {
     if (!networkSelection.length) return;
 
+    const isTagCollection =
+      collectionFilterMode === "tag" && Boolean(tagCategory && tagValue);
+    if (!isTagCollection && (!performerSlug || !category)) return;
+
     const controller = new AbortController();
-    const params = new URLSearchParams({ performer: performerSlug, category });
+    const params = isTagCollection
+      ? new URLSearchParams({ tagCategory: tagCategory!, tagValue: tagValue! })
+      : new URLSearchParams({ performer: performerSlug!, category: category! });
     for (const studio of networkSelection)
       params.append("networkStudio", studio);
 
@@ -118,12 +140,36 @@ export function SceneFiltersBar({
       });
 
     return () => controller.abort();
-  }, [category, networkKey, networkSelection, performerSlug]);
+  }, [
+    category,
+    collectionFilterMode,
+    networkKey,
+    networkSelection,
+    performerSlug,
+    tagCategory,
+    tagValue,
+  ]);
 
   const navigateWithForm = useCallback(
     (form: HTMLFormElement, overrides?: Record<string, string>) => {
       const formData = new FormData(form);
-      const params = new URLSearchParams();
+      const base = new URL(path, window.location.origin);
+      const params = new URLSearchParams(base.search);
+      for (const key of [
+        "q",
+        "sort",
+        "direction",
+        "page",
+        "dataMode",
+        "dataColumns",
+        "sceneTag",
+        "sceneType",
+        "maleTagPartner",
+        "femaleTagPartner",
+        "networkStudio",
+        "siteWebserie",
+      ])
+        params.delete(key);
       for (const [key, value] of formData.entries()) {
         if (typeof value === "string" && value.trim())
           params.append(key, value.trim());
@@ -132,7 +178,7 @@ export function SceneFiltersBar({
         params.set(key, value);
       params.delete("page");
       const queryString = params.toString();
-      const destination = `${path}${queryString ? `?${queryString}` : ""}#scenes`;
+      const destination = `${base.pathname}${queryString ? `?${queryString}` : ""}#scenes`;
       const current = new URL(window.location.href);
       const next = new URL(destination, current.origin);
       if (current.pathname === next.pathname && current.search === next.search)
@@ -169,7 +215,7 @@ export function SceneFiltersBar({
       <form
         ref={formRef}
         key={formKey}
-        className="filter-bar scene-filter-bar"
+        className={`filter-bar scene-filter-bar${collectionFilterMode === "studio" ? " scene-filter-bar--studio-collection" : collectionFilterMode === "site" ? " scene-filter-bar--site-collection" : ""}`}
         action={path}
         method="get"
         onSubmit={applyFilters}
@@ -203,11 +249,13 @@ export function SceneFiltersBar({
                 if (formRef.current) navigateWithForm(formRef.current);
               }}
             >
-              {Object.entries(sortLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              {Object.entries(sortLabels)
+                .filter(([value]) => showData18Sort || value !== "data18-id")
+                .map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
             </select>
             <input type="hidden" name="direction" value={direction} />
             <button
@@ -234,57 +282,121 @@ export function SceneFiltersBar({
             </button>
           </div>
         </fieldset>
-        <fieldset className="filter-group filter-group--others filter-group--scene-pair">
-          <legend>Studio &amp; Site</legend>
-          <div className="filter-group__fields scene-filter-bar__fields">
-            <MultiSelectCombobox
-              label="Network/Studio"
-              name="networkStudio"
-              options={options.networkStudio}
-              placeholder="Network/Studio"
-              defaultValue={filters.networkStudio ?? []}
-              selectedValues={networkSelection}
-              onSelectionChange={updateNetworkSelection}
+        {collectionFilterMode !== "site" ? (
+          <fieldset
+            className={`filter-group filter-group--others filter-group--scene-pair${collectionFilterMode === "studio" ? " filter-group--collection-site" : ""}`}
+          >
+            <legend>
+              {collectionFilterMode === "studio" ? "Site" : "Studio & Site"}
+            </legend>
+            <div className="filter-group__fields scene-filter-bar__fields">
+              {collectionFilterMode === "performer" ||
+              collectionFilterMode === "tag" ? (
+                <MultiSelectCombobox
+                  label="Network/Studio"
+                  name="networkStudio"
+                  options={options.networkStudio}
+                  preserveOptionText
+                  placeholder="Network/Studio"
+                  defaultValue={filters.networkStudio ?? []}
+                  selectedValues={networkSelection}
+                  onSelectionChange={updateNetworkSelection}
+                />
+              ) : null}
+              <MultiSelectCombobox
+                label={
+                  collectionFilterMode === "studio" ? "Site" : "Site/Webserie"
+                }
+                name="siteWebserie"
+                options={availableSiteOptions}
+                placeholder={
+                  collectionFilterMode === "studio"
+                    ? "Site"
+                    : networkSelection.length
+                      ? isSiteOptionsLoading
+                        ? "Loading matching options..."
+                        : "Site/Webserie"
+                      : "Select Network/Studio first"
+                }
+                defaultValue={siteSelection}
+                selectedValues={siteSelection}
+                onSelectionChange={setSiteSelection}
+                disabled={
+                  (collectionFilterMode === "performer" ||
+                    collectionFilterMode === "tag") &&
+                  (!networkSelection.length || isSiteOptionsLoading)
+                }
+              />
+            </div>
+          </fieldset>
+        ) : null}
+        {collectionFilterMode === "performer" ? (
+          <fieldset className="filter-group filter-group--others filter-group--scene-pair">
+            <legend>Tag Partners</legend>
+            <div className="filter-group__fields scene-filter-bar__fields">
+              <MultiSelectCombobox
+                label="Female Tag Partner"
+                name="femaleTagPartner"
+                options={options.femaleTagPartner}
+                placeholder="Female Tag Partner"
+                defaultValue={filters.femaleTagPartner ?? []}
+                stripNumericSuffix
+              />
+              <MultiSelectCombobox
+                label="Male Tag Partner"
+                name="maleTagPartner"
+                options={options.maleTagPartner}
+                placeholder="Male Tag Partner"
+                defaultValue={filters.maleTagPartner ?? []}
+                stripNumericSuffix
+              />
+            </div>
+          </fieldset>
+        ) : (
+          <fieldset className="filter-group filter-group--others filter-group--scene-pair">
+            <legend>Performers</legend>
+            <div className="filter-group__fields scene-filter-bar__fields">
+              <MultiSelectCombobox
+                label="Female Performers"
+                name="femaleTagPartner"
+                options={options.femaleTagPartner}
+                placeholder="Female Performers"
+                defaultValue={filters.femaleTagPartner ?? []}
+                stripNumericSuffix
+              />
+              <MultiSelectCombobox
+                label="Male Performers"
+                name="maleTagPartner"
+                options={options.maleTagPartner}
+                placeholder="Male Performers"
+                defaultValue={filters.maleTagPartner ?? []}
+                stripNumericSuffix
+              />
+            </div>
+          </fieldset>
+        )}
+        <div className="scene-type-tags-row">
+          <fieldset className="filter-group filter-group--others scene-type-filter-group">
+            <legend>Scene Type</legend>
+            <div className="filter-group__fields scene-filter-bar__fields">
+              <MultiSelectCombobox
+                label="Scene Type"
+                name="sceneType"
+                options={options.sceneType}
+                preserveOptionText
+                placeholder="Select Scene Type"
+                defaultValue={filters.sceneType ?? []}
+              />
+            </div>
+          </fieldset>
+          <fieldset className="filter-group filter-group--others scene-tag-filter-group">
+            <legend>Tags</legend>
+            <SceneTagFilter
+              options={options.tags}
+              defaultValue={filters.sceneTags ?? []}
             />
-            <MultiSelectCombobox
-              label="Site/Webserie"
-              name="siteWebserie"
-              options={availableSiteOptions}
-              placeholder={
-                networkSelection.length
-                  ? isSiteOptionsLoading
-                    ? "Loading matching options..."
-                    : "Site/Webserie"
-                  : "Select Network/Studio first"
-              }
-              defaultValue={siteSelection}
-              selectedValues={siteSelection}
-              onSelectionChange={setSiteSelection}
-              disabled={!networkSelection.length || isSiteOptionsLoading}
-            />
-          </div>
-        </fieldset>
-        <fieldset className="filter-group filter-group--others filter-group--scene-pair">
-          <legend>Tag Partners</legend>
-          <div className="filter-group__fields scene-filter-bar__fields">
-            <MultiSelectCombobox
-              label="Female Tag Partner"
-              name="femaleTagPartner"
-              options={options.femaleTagPartner}
-              placeholder="Female Tag Partner"
-              defaultValue={filters.femaleTagPartner ?? []}
-              stripNumericSuffix
-            />
-            <MultiSelectCombobox
-              label="Male Tag Partner"
-              name="maleTagPartner"
-              options={options.maleTagPartner}
-              placeholder="Male Tag Partner"
-              defaultValue={filters.maleTagPartner ?? []}
-              stripNumericSuffix
-            />
-          </div>
-        </fieldset>
+          </fieldset>
+        </div>
         <div className="scene-filter-bar__data-actions">
           <fieldset className="filter-group filter-group--others filter-group--scene-data">
             <legend>Scene Data</legend>
@@ -367,12 +479,28 @@ export function ScenePageJump({
   function goToPage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const params = new URLSearchParams();
+    const base = new URL(path, window.location.origin);
+    const params = new URLSearchParams(base.search);
+    for (const key of [
+      "q",
+      "sort",
+      "direction",
+      "page",
+      "dataMode",
+      "dataColumns",
+      "sceneTag",
+      "sceneType",
+      "maleTagPartner",
+      "femaleTagPartner",
+      "networkStudio",
+      "siteWebserie",
+    ])
+      params.delete(key);
     for (const [key, value] of formData.entries()) {
       if (typeof value === "string" && value.trim())
         params.append(key, value.trim());
     }
-    const destination = `${path}?${params.toString()}#scenes`;
+    const destination = `${base.pathname}?${params.toString()}#scenes`;
     const current = new URL(window.location.href);
     const next = new URL(destination, current.origin);
     if (current.pathname === next.pathname && current.search === next.search)
@@ -394,6 +522,8 @@ export function ScenePageJump({
       "femaleTagPartner",
       "networkStudio",
       "siteWebserie",
+      "sceneTag",
+      "sceneType",
     ].flatMap((name) => {
       const filterValue = filters[name as keyof SceneFilters];
       return Array.isArray(filterValue)

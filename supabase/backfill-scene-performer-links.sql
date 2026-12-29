@@ -8,6 +8,7 @@ select distinct
 from public."Scenes" as scene
 cross join lateral unnest(
   coalesce(scene."Female Tag Partners", array[]::text[])
+    || coalesce(scene."Trans Tag Partners", array[]::text[])
   || coalesce(scene."Male Tag Partners", array[]::text[])
 ) as tag_name(name)
 join public."Performers" as performer

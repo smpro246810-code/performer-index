@@ -104,6 +104,7 @@ async function EditSceneContent({
           : "",
     maleTagPartners: lines(row["Male Tag Partners"]),
     femaleTagPartners: lines(row["Female Tag Partners"]),
+    transTagPartners: lines(row["Trans Tag Partners"]),
   };
 
   const detailParams = new URLSearchParams({

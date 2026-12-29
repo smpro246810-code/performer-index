@@ -78,9 +78,11 @@ type SceneRow = {
   "Release Date": string | null;
   Duration: number | null;
   "Female Tag Partners": string[] | null;
+  "Trans Tag Partners": string[] | null;
   "Male Tag Partners": string[] | null;
   "Network/Studio": string | null;
   "Site/Webserie": string | null;
+  "Scene Type": string | null;
   Title: string;
   "Thumbnail URLs": string[] | null;
   "Video Stills URLs": string[] | null;
@@ -89,11 +91,13 @@ type SceneRow = {
   "Video Links": string[] | null;
   "Source URL": string | null;
   "Data18/IAFD URL": string[] | null;
-  "Data18 Scene Id": string | null;
+  "Data18 Scene Id": number | null;
   TeleLabel: string | null;
   "Is VR Video?": boolean | null;
   "TeleSave?": boolean | null;
   "Telegram Link": string | null;
+  Story: string | null;
+  Categories: Json | null;
   Favorite: boolean;
 };
 

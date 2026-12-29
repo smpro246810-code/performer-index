@@ -7,6 +7,7 @@ import { DetailImageSet } from "@/components/detail-image-set";
 import { AliasDetails } from "@/components/alias-details";
 import { DeletePerformerButton } from "@/components/delete-performer-button";
 import { GridLoadingProvider } from "@/components/grid-loading";
+import { RestoreReturnScrollPosition } from "@/components/collection-navigation";
 import { SceneGrid } from "@/components/scene-grid";
 import { ProfileDetailSkeleton } from "@/components/profile-detail-skeleton";
 import { titleCaseValue } from "@/lib/format";
@@ -216,6 +217,8 @@ async function PerformerContent({
     femaleTagPartner: allValues(search.femaleTagPartner),
     networkStudio: allValues(search.networkStudio),
     siteWebserie: allValues(search.siteWebserie),
+    sceneTags: allValues(search.sceneTag),
+    sceneType: allValues(search.sceneType),
     dataColumns: allValues(search.dataColumns),
     dataMode: (allValues(search.dataMode).includes("has")
       ? "has"
@@ -299,6 +302,7 @@ async function PerformerContent({
 
   return (
     <article className="detail-page">
+      <RestoreReturnScrollPosition />
       {/* <div className="detail-page__topline">
           <p className="eyebrow eyebrow--muted">
             {categoryLabels[performer.category]} <span>/</span> PROFILE
