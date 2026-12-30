@@ -477,7 +477,7 @@ async function SceneDetailContent({
                           <CollectionValueLink
                             href={`/scenes/tags/${sceneTitleSlug(label)}/${sceneTitleSlug(tag)}`}
                             value={tag}
-                            returnLabel={`Back to ${scene.title}`}
+                            returnLabel="Back to scene"
                             returnHref={sceneDetailHref}
                           />
                         </span>
