@@ -1,12 +1,22 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { CreatePerformerForm } from "@/components/create-performer-form";
-import { FormPageSkeleton } from "@/components/form-page-skeleton";
-import { getPerformerCustomOptions } from "@/lib/custom-options";
-import { requireEditor } from "@/lib/auth/roles";
+import { notFound, redirect } from "next/navigation";
 import { getPerformerById, performerSlug } from "@/lib/performers";
-import type { PerformerFormValues } from "@/lib/performer-form-schema";
+import { FormPageSkeleton } from "@/components/form-page-skeleton";
+import type { Metadata } from "next";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const performer = await getPerformerById(id);
+  return {
+    title: performer
+      ? `Edit ${performer.name} Profile`
+      : "Edit Performer Profile",
+  };
+}
 
 export default function EditPerformerPage(props: {
   params: Promise<{ id: string }>;
@@ -22,32 +32,15 @@ async function EditPerformerContent({
   params,
 }: {
   params: Promise<{ id: string }>;
-}) {
-  await requireEditor();
+}): Promise<never> {
   const { id } = await params;
-  const [performer, options] = await Promise.all([
-    getPerformerById(id),
-    getPerformerCustomOptions(),
-  ]);
+  const performer = await getPerformerById(id);
   if (!performer) notFound();
-
-  const profilePath = `/${performer.category === "of-models" ? "model" : performer.category === "celebrities" ? "celeb" : "pornstar"}/${encodeURIComponent(performerSlug(performer.name))}`;
-
-  return (
-    <main className="site-shell performer-create-page">
-      <div className="performer-create-page__heading">
-        <Link className="performer-create-page__back" href={profilePath}>
-          ← Back to profile
-        </Link>
-        <h1>Edit Profile</h1>
-        <p>Update {performer.name}&apos;s profile information.</p>
-      </div>
-      <CreatePerformerForm
-        options={options}
-        performerId={performer.id}
-        cancelHref={profilePath}
-        initialValues={performer.fields as Partial<PerformerFormValues>}
-      />
-    </main>
-  );
+  const segment =
+    performer.category === "of-models"
+      ? "model"
+      : performer.category === "celebrities"
+        ? "celeb"
+        : "pornstar";
+  redirect(`/${segment}/edit/${performerSlug(performer.name)}`);
 }

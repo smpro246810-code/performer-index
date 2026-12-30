@@ -12,6 +12,7 @@ import { SceneGrid } from "@/components/scene-grid";
 import { ProfileDetailSkeleton } from "@/components/profile-detail-skeleton";
 import { titleCaseValue } from "@/lib/format";
 import {
+  performerSlug,
   categoryBadgeLabels,
   getPerformerBySlug,
   type Category,
@@ -28,6 +29,7 @@ const heroFieldGroups = [
   {
     title: "Personal",
     fields: [
+      ["Gender", "Gender"],
       ["Age", "Age"],
       ["Died", "Died"],
       ["Born", "Born"],
@@ -391,7 +393,7 @@ async function PerformerContent({
             <div className="performer-profile-actions performer-profile-actions--hero">
               <Link
                 className="performer-edit-link"
-                href={`/performers/${performer.id}/edit`}
+                href={`/${performer.category === "of-models" ? "model" : performer.category === "celebrities" ? "celeb" : "pornstar"}/edit/${performerSlug(performer.name)}`}
               >
                 Edit Profile
               </Link>

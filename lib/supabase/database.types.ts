@@ -12,6 +12,7 @@ type PerformerRow = {
   updated_at: string;
   Name: string;
   Aliases: string[] | null;
+  Gender: string | null;
   Category: string;
   Rating: number | null;
   Rank: number | null;

@@ -13,7 +13,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Performer Index",
+  title: {
+    default: "Performer Index",
+    template: "%s | Performer Index",
+  },
   description: "A searchable index of performer profiles.",
 };
 

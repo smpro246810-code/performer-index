@@ -19,8 +19,8 @@ export const sceneFormSections: SceneFormSection[] = [
       { name: "studio", kind: "text" },
       { name: "site", kind: "text" },
       { name: "femaleTagPartners", kind: "array" },
-      { name: "transTagPartners", kind: "array" },
       { name: "maleTagPartners", kind: "array" },
+      { name: "transTagPartners", kind: "array" },
     ],
   },
   {

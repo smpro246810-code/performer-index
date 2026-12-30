@@ -1,7 +1,14 @@
 import type { PerformerOptionKey } from "@/lib/custom-options";
 
 export type PerformerFieldKind =
-  "text" | "number" | "date" | "array" | "boolean" | "category" | "options";
+  | "text"
+  | "number"
+  | "date"
+  | "array"
+  | "boolean"
+  | "category"
+  | "gender"
+  | "options";
 export type PerformerFormField = {
   name: string;
   kind: PerformerFieldKind;
@@ -26,6 +33,7 @@ export const performerFormSections: PerformerFormSection[] = [
       { name: "Aliases", kind: "array" },
       { name: "Years active", kind: "text" },
       { name: "Category", kind: "category", required: true },
+      { name: "Gender", kind: "gender", required: true },
       { name: "Rating", kind: "number" },
       { name: "Rank", kind: "number" },
       { name: "Age", kind: "number" },

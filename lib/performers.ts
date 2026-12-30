@@ -317,7 +317,15 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     if (
       input.category &&
       input.category !== "all" &&
-      performer.category !== input.category
+      (input.category === "female-pornstars"
+        ? performer.category !== "pornstars" ||
+          row.Gender?.trim().toLocaleLowerCase() !== "female"
+        : input.category === "male-pornstars"
+          ? performer.category !== "pornstars" ||
+            row.Gender?.trim().toLocaleLowerCase() !== "male"
+          : input.category === "trans"
+            ? row.Gender?.trim().toLocaleLowerCase() !== "trans"
+            : performer.category !== input.category)
     )
       return false;
     if (
@@ -424,8 +432,23 @@ export async function listPerformers(input: ListPerformersInput = {}) {
     pornstars: 0,
     "of-models": 0,
     celebrities: 0,
-  } satisfies Record<Category, number>;
-  for (const row of data) categoryCounts[categoryFromValue(row.Category)]++;
+    "female-pornstars": 0,
+    "male-pornstars": 0,
+    trans: 0,
+  } satisfies Record<
+    Category | "female-pornstars" | "male-pornstars" | "trans",
+    number
+  >;
+  for (const row of data) {
+    const category = categoryFromValue(row.Category);
+    const gender = row.Gender?.trim().toLocaleLowerCase();
+    categoryCounts[category]++;
+    if (category === "pornstars" && gender === "female")
+      categoryCounts["female-pornstars"]++;
+    if (category === "pornstars" && gender === "male")
+      categoryCounts["male-pornstars"]++;
+    if (gender === "trans") categoryCounts.trans++;
+  }
   const sort = performerSortOptions.includes(input.sort as PerformerSort)
     ? (input.sort as PerformerSort)
     : "created_at";

@@ -6,6 +6,9 @@ import { requireEditor } from "@/lib/auth/roles";
 import { getPerformerById, performerSlug } from "@/lib/performers";
 import { getSceneDropdownOptions } from "@/lib/scene-options";
 import { SceneDetailBack } from "@/components/scene-detail-back";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Create Scene" };
 
 export default function NewScenePage(props: {
   searchParams: Promise<{ performerId?: string | string[] }>;

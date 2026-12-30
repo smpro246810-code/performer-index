@@ -37,12 +37,24 @@ import { getPerformerCustomOptions } from "@/lib/custom-options";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const pageSize = 24;
-const categories: Array<Category | "all"> = [
+type DirectoryCategory =
+  Category | "all" | "female-pornstars" | "male-pornstars" | "trans";
+const categories: DirectoryCategory[] = [
   "all",
-  "pornstars",
+  "female-pornstars",
   "of-models",
   "celebrities",
+  "male-pornstars",
+  "trans",
 ];
+const categoryNavLabels: Record<DirectoryCategory, string> = {
+  all: "All profiles",
+  ...categoryLabels,
+  "female-pornstars": "Female Pornstars",
+  pornstars: "Female Pornstars",
+  "male-pornstars": "Male Pornstars",
+  trans: "Trans",
+};
 function firstValue(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
@@ -110,6 +122,13 @@ function ProfileCard({
     ? profileImageSources
     : extractPictureSetImageSources(performer.fields["Picture Sets"]);
   const imageSrc = imageSources[0];
+  const genderBadge = performer.fields.Gender?.trim().toLocaleLowerCase();
+  const badgeLabel =
+    genderBadge === "trans"
+      ? "Trans"
+      : genderBadge === "male"
+        ? "Male Pornstar"
+        : categoryBadgeLabels[performer.category];
 
   return (
     <article className="profile-card">
@@ -135,9 +154,7 @@ function ProfileCard({
               <span>Image unavailable</span>
             </div>
           )}
-          <span className="profile-card__category">
-            {categoryBadgeLabels[performer.category]}
-          </span>
+          <span className="profile-card__category">{badgeLabel}</span>
         </div>
         <div className="profile-card__body">
           <div className="profile-card__heading">
@@ -240,22 +257,18 @@ async function DirectoryContent({
   const role = await getCurrentRole();
   const categoryCounts = pageResult.categoryCounts;
   const activeCategory = categories.find(
-    (category): category is Category =>
-      category !== "all" && category === filters.category,
+    (category) => category !== "all" && category === filters.category,
   );
 
   return (
     <>
       <nav className="category-nav" aria-label="Performer categories">
         {categories.map((category) => {
-          const label =
-            category === "all" ? "All profiles" : categoryLabels[category];
           const count =
             category === "all"
-              ? Object.values(categoryCounts).reduce(
-                  (sum, count) => sum + count,
-                  0,
-                )
+              ? categoryCounts.pornstars +
+                categoryCounts["of-models"] +
+                categoryCounts.celebrities
               : (categoryCounts[category] ?? 0);
           const active =
             filters.category === category ||
@@ -269,7 +282,7 @@ async function DirectoryContent({
               aria-current={active ? "page" : undefined}
             >
               <TrackLinkPending />
-              <span>{label}</span>
+              <span>{categoryNavLabels[category]}</span>
               <span className="category-tab__count">{count}</span>
             </Link>
           );
@@ -281,7 +294,9 @@ async function DirectoryContent({
           <div>
             {/* <p className="eyebrow eyebrow--muted">THE COLLECTION</p> */}
             <h2 id="directory-title">
-              {activeCategory ? categoryLabels[activeCategory] : "All profiles"}
+              {activeCategory
+                ? categoryNavLabels[activeCategory]
+                : "All profiles"}
             </h2>
           </div>
           <p className="result-count" id="profile-result-count">

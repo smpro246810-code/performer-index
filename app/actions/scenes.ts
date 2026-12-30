@@ -504,7 +504,7 @@ export async function updateScene(
     celebrities: "celeb",
   }[mainPerformer.category];
   const profilePath = `/${categoryPath}/${performerSlug(mainPerformer.name)}`;
-  const detailPath = `/scenes/${sceneTitleSlug(values.title)}?performer=${encodeURIComponent(performerSlug(mainPerformer.name))}&category=${encodeURIComponent(mainPerformer.category)}&id=${encodeURIComponent(sceneId)}`;
+  const detailPath = `/scene/${sceneTitleSlug(values.title)}`;
   revalidatePath(profilePath);
   revalidatePath(
     `/scenes/${sceneTitleSlug(currentScene.Title || currentScene.Name)}`,

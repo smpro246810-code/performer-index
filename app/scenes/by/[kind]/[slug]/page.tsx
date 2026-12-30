@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SceneGrid } from "@/components/scene-grid";
 import { GridLoadingProvider } from "@/components/grid-loading";
+import { SceneCollectionSkeleton } from "@/components/scene-collection-skeleton";
 import { CollectionBackButton } from "@/components/collection-navigation";
 import {
   getScenesForCollection,
@@ -10,10 +12,41 @@ import {
   type SceneFilters,
 } from "@/lib/scenes";
 import { getCurrentRole } from "@/lib/auth/roles";
+import type { Metadata } from "next";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ kind: string; slug: string }>;
+}): Promise<Metadata> {
+  const { kind, slug } = await params;
+  if (kind !== "studio" && kind !== "site")
+    return { title: "Scene Collection" };
+  const value = await resolveSceneCollectionValue(kind, slug);
+  return {
+    title: value
+      ? `${kind === "studio" ? "Studio" : "Site"}: ${value} Scenes`
+      : "Scene Collection",
+  };
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
 export default async function SceneCollectionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ kind: string; slug: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  return (
+    <Suspense fallback={<SceneCollectionSkeleton />}>
+      <SceneCollectionContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SceneCollectionContent({
   params,
   searchParams,
 }: {

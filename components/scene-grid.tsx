@@ -12,15 +12,22 @@ import {
 } from "@/components/grid-loading";
 import { SceneThumbnail } from "@/components/scene-thumbnail";
 import { FavoriteToggle } from "@/components/favorite-toggle";
-import { CollectionValueLink } from "@/components/collection-navigation";
-import { performerSlug, type Category } from "@/lib/performers";
+import {
+  findPerformerDirectoryEntries,
+  performerSlug,
+  type Category,
+} from "@/lib/performers";
 import type {
   Scene,
   SceneFilterOptions,
   SceneFilters,
   SceneSort,
 } from "@/lib/scenes";
-import { sceneTitleSlug } from "@/lib/scenes";
+import {
+  getExtraSceneCountsForCollections,
+  getExtraSceneCountsForSceneCards,
+  sceneTitleSlug,
+} from "@/lib/scenes";
 
 function formatReleaseDate(value: string) {
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -42,72 +49,87 @@ function formatReleaseDate(value: string) {
   }).format(date);
 }
 
-function SceneCard({
-  scene,
-  performerName,
-  category,
-  canFavorite,
-  returnHref,
-}: {
-  scene: Scene;
-  performerName: string;
-  category: Category;
-  canFavorite: boolean;
-  returnHref?: string;
-}) {
-  const cardPerformer = scene.detailPerformer || performerName;
-  const cardCategory = scene.detailCategory || category;
-  const currentName = cardPerformer
+const categoryPaths: Record<Category, string> = {
+  pornstars: "pornstar",
+  "of-models": "model",
+  celebrities: "celeb",
+};
+
+function normalizeScenePerformerName(name: string) {
+  return name
+    .replace(/\s*\(Trans\)\s*$/i, "")
     .normalize("NFKC")
     .trim()
     .replace(/\s+/g, " ")
     .toLocaleLowerCase();
-  const otherParticipants = [
+}
+
+function SceneCard({
+  scene,
+  performerName,
+  performerLabel,
+  excludedPerformerNames,
+  showExtraCounts,
+  showStudio,
+  showSite,
+  showSiteExtraCounts,
+  collectionFilterMode,
+  canFavorite,
+  directoryPerformersByName,
+  extraSceneCounts,
+  collectionExtraCounts,
+}: {
+  scene: Scene;
+  performerName: string;
+  performerLabel: "With" | "Cast";
+  excludedPerformerNames: string[];
+  showExtraCounts: boolean;
+  showStudio: boolean;
+  showSite: boolean;
+  showSiteExtraCounts: boolean;
+  collectionFilterMode: "performer" | "studio" | "site" | "tag";
+  canFavorite: boolean;
+  directoryPerformersByName: Map<string, { name: string; category: Category }>;
+  extraSceneCounts: Map<string, number>;
+  collectionExtraCounts: { studio: number; site: number };
+}) {
+  const cardPerformer = scene.detailPerformer || performerName;
+  const excludedNames = new Set(
+    [cardPerformer, ...excludedPerformerNames].map(normalizeScenePerformerName),
+  );
+  const participants = [
     scene.mainPerformer,
     ...scene.femalePerformers,
     ...scene.malePerformers,
   ].filter(
     (name) =>
       name &&
-      name.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase() !==
-        currentName,
+      (performerLabel === "Cast" ||
+        !excludedNames.has(normalizeScenePerformerName(name))),
   );
-  const withPerformers = [
+  if (performerLabel === "Cast") participants.unshift(cardPerformer);
+  const castPerformers = [
     ...new Map(
-      otherParticipants.map(
-        (name) =>
-          [
-            name
-              .normalize("NFKC")
-              .trim()
-              .replace(/\s+/g, " ")
-              .toLocaleLowerCase(),
-            name.trim(),
-          ] as const,
+      participants.map(
+        (name) => [normalizeScenePerformerName(name), name.trim()] as const,
       ),
     ).values(),
-  ].join(", ");
-  const hasLastDetail = Boolean(scene.site || scene.studio || withPerformers);
+  ];
+  const hasLastDetail = Boolean(
+    (showSite && scene.site) ||
+    (showStudio && scene.studio) ||
+    castPerformers.length,
+  );
   const releaseDate = scene.releaseDate ? (
     <time className="scene-card__release-date" dateTime={scene.releaseDate}>
       {formatReleaseDate(scene.releaseDate)}
     </time>
   ) : null;
-  const detailParams = new URLSearchParams({
-    performer: performerSlug(cardPerformer),
-    category: cardCategory,
-    id: scene.id,
-  });
-  if (returnHref) detailParams.set("return", returnHref);
-  const cardHref = `/scenes/${sceneTitleSlug(scene.title)}?${detailParams.toString()}`;
+  const cardHref = `/scene/${sceneTitleSlug(scene.title)}`;
   const collectionHref = (kind: "studio" | "site", value: string) =>
-    `/scenes/by/${kind}/${sceneTitleSlug(value)}`;
-  const categoryPath = {
-    pornstars: "pornstar",
-    "of-models": "model",
-    celebrities: "celeb",
-  }[cardCategory];
-  const performerHref = `/${categoryPath}/${performerSlug(cardPerformer)}`;
+    kind === "studio"
+      ? `/scenes/studio/${sceneTitleSlug(value)}/${performerSlug(cardPerformer)}`
+      : `/scenes/site/${sceneTitleSlug(value)}/${performerSlug(cardPerformer)}`;
   return (
     <article className="scene-card scene-card-wrap">
       <SceneCardLink className="scene-card__primary-link" href={cardHref}>
@@ -166,40 +188,126 @@ function SceneCard({
         <h3 className="scene-card__title">{scene.title}</h3>
       </SceneCardLink>
       <div className="scene-card__body">
-        {withPerformers ? (
+        {castPerformers.length ? (
           <p
             className={`scene-card__detail scene-card__detail--with${!scene.studio && !scene.site && releaseDate ? " scene-card__detail--with-date" : ""}`}
           >
-            <strong>With:</strong>
-            <span className="scene-card__detail-value">{withPerformers}</span>
+            <strong>{performerLabel}:</strong>
+            <span className="scene-card__detail-value">
+              {castPerformers.map((name, index) => {
+                const partnerKey = name
+                  .replace(/\s*\{\d+\}/g, "")
+                  .replace(/\s*\(Trans\)\s*$/i, "")
+                  .normalize("NFKC")
+                  .trim()
+                  .replace(/\s+/g, " ")
+                  .toLocaleLowerCase();
+                const directoryEntry =
+                  directoryPerformersByName.get(partnerKey);
+                const isMainPerformer =
+                  normalizeScenePerformerName(name) ===
+                  normalizeScenePerformerName(cardPerformer);
+                const mainCollectionExtraCount =
+                  collectionFilterMode === "studio"
+                    ? collectionExtraCounts.studio
+                    : collectionFilterMode === "site"
+                      ? collectionExtraCounts.site
+                      : undefined;
+                const extraCount = isMainPerformer
+                  ? !performerName
+                    ? mainCollectionExtraCount
+                    : undefined
+                  : extraSceneCounts.get(partnerKey);
+                const extraPerformerName =
+                  directoryEntry?.name ??
+                  name
+                    .replace(/\s*\{\d+\}/g, "")
+                    .replace(/\s*\(Trans\)\s*$/i, "")
+                    .trim();
+                const extraScenesHref =
+                  performerName &&
+                  (collectionFilterMode === "site" ||
+                    collectionFilterMode === "studio")
+                    ? `/scenes/pairings/${performerSlug(cardPerformer)}_${directoryEntry ? performerSlug(directoryEntry.name) : performerSlug(extraPerformerName)}`
+                    : collectionFilterMode === "site" && scene.site
+                      ? `/scenes/site/${sceneTitleSlug(scene.site)}/${performerSlug(extraPerformerName)}`
+                      : collectionFilterMode === "studio" && scene.studio
+                        ? `/scenes/studio/${sceneTitleSlug(scene.studio)}/${performerSlug(extraPerformerName)}`
+                        : `/scenes/pairings/${performerSlug(cardPerformer)}_${directoryEntry ? performerSlug(directoryEntry.name) : performerSlug(name)}`;
+                return (
+                  <span key={`${name}-${index}`}>
+                    {index > 0 ? ", " : ""}
+                    {directoryEntry ? (
+                      <Link
+                        className="scene-card__performer-link"
+                        href={`/${categoryPaths[directoryEntry.category]}/${performerSlug(directoryEntry.name)}`}
+                      >
+                        {name}
+                      </Link>
+                    ) : (
+                      name
+                    )}
+                    {showExtraCounts && extraCount ? (
+                      <Link
+                        className="scene-card__extra-count"
+                        href={extraScenesHref}
+                        aria-label={`${extraCount} extra scenes with ${directoryEntry?.name ?? name}`}
+                      >
+                        [+{extraCount}]
+                      </Link>
+                    ) : null}
+                  </span>
+                );
+              })}
+            </span>
             {!scene.studio && !scene.site ? releaseDate : null}
           </p>
         ) : null}
-        {scene.studio ? (
+        {showStudio && scene.studio ? (
           <p
             className={`scene-card__detail${!scene.site && releaseDate ? " scene-card__detail--with-date" : ""}`}
           >
             <strong>Studio:</strong>
-            <CollectionValueLink
-              href={collectionHref("studio", scene.studio)}
-              value={scene.studio}
-              returnLabel={`Back to ${cardPerformer}'s Profile`}
-              returnHref={performerHref}
-            />
+            <Link
+              className="scene-card__detail-value scene-card__collection-link"
+              href={`/scenes/studio/${sceneTitleSlug(scene.studio)}`}
+            >
+              {scene.studio}
+            </Link>
+            {showExtraCounts && collectionExtraCounts.studio ? (
+              <Link
+                className="scene-card__extra-count"
+                href={collectionHref("studio", scene.studio)}
+                aria-label={`${collectionExtraCounts.studio} extra scenes under this Network/Studio`}
+              >
+                [+{collectionExtraCounts.studio}]
+              </Link>
+            ) : null}
             {!scene.site ? releaseDate : null}
           </p>
         ) : null}
-        {scene.site ? (
+        {showSite && scene.site ? (
           <p
             className={`scene-card__detail${releaseDate ? " scene-card__detail--with-date" : ""}`}
           >
             <strong>Site:</strong>
-            <CollectionValueLink
-              href={collectionHref("site", scene.site)}
-              value={scene.site}
-              returnLabel={`Back to ${cardPerformer}'s Profile`}
-              returnHref={performerHref}
-            />
+            <Link
+              className="scene-card__detail-value scene-card__collection-link"
+              href={`/scenes/site/${sceneTitleSlug(scene.site)}`}
+            >
+              {scene.site}
+            </Link>
+            {showExtraCounts &&
+            showSiteExtraCounts &&
+            collectionExtraCounts.site ? (
+              <Link
+                className="scene-card__extra-count"
+                href={collectionHref("site", scene.site)}
+                aria-label={`${collectionExtraCounts.site} extra scenes under this Site/Webserie`}
+              >
+                [+{collectionExtraCounts.site}]
+              </Link>
+            ) : null}
             {releaseDate}
           </p>
         ) : null}
@@ -308,7 +416,7 @@ function ScenePagination({
   );
 }
 
-export function SceneGrid({
+export async function SceneGrid({
   result,
   filters,
   performerName = "",
@@ -319,6 +427,11 @@ export function SceneGrid({
   showCount = true,
   showData18Sort = true,
   collectionFilterMode = "performer",
+  excludedPerformerNames = [],
+  showExtraCounts = true,
+  showStudio = true,
+  showSite = true,
+  showSiteExtraCounts = true,
   tagCategory,
   tagValue,
   canCreate = false,
@@ -343,11 +456,83 @@ export function SceneGrid({
   showCount?: boolean;
   showData18Sort?: boolean;
   collectionFilterMode?: "performer" | "studio" | "site" | "tag";
+  excludedPerformerNames?: string[];
+  showExtraCounts?: boolean;
+  showStudio?: boolean;
+  showSite?: boolean;
+  showSiteExtraCounts?: boolean;
   tagCategory?: string;
   tagValue?: string;
   canCreate?: boolean;
   canFavorite?: boolean;
 }) {
+  const participantNames = [
+    ...new Set(
+      result.records
+        .flatMap((scene) =>
+          [
+            scene.mainPerformer,
+            ...scene.femalePerformers,
+            ...scene.malePerformers,
+          ].filter(Boolean),
+        )
+        .map((name) => name.replace(/\s*\(Trans\)\s*$/i, "")),
+    ),
+  ];
+  const directoryPerformers =
+    await findPerformerDirectoryEntries(participantNames);
+  const directoryPerformersByName = new Map(
+    directoryPerformers.map((entry) => [
+      entry.name.trim().toLocaleLowerCase(),
+      entry,
+    ]),
+  );
+  const extraSceneCountsByCard = await getExtraSceneCountsForSceneCards(
+    result.records.map((scene) => {
+      const cardPerformer = scene.detailPerformer || performerName;
+      const cardCategory = scene.detailCategory || category;
+      const cardPartnerNames = [
+        ...(collectionFilterMode === "studio" || collectionFilterMode === "site"
+          ? [scene.mainPerformer]
+          : []),
+        ...scene.femalePerformers,
+        ...scene.malePerformers,
+      ];
+      return {
+        sceneId: scene.id,
+        mainPerformer: cardPerformer,
+        category: cardCategory,
+        partnerNames: cardPartnerNames.filter(Boolean).map((name) => {
+          const key = name
+            .replace(/\s*\{\d+\}/g, "")
+            .replace(/\s*\(Trans\)\s*$/i, "")
+            .normalize("NFKC")
+            .trim()
+            .replace(/\s+/g, " ")
+            .toLocaleLowerCase();
+          return {
+            name,
+            category:
+              directoryPerformersByName.get(key)?.category ?? cardCategory,
+          };
+        }),
+        ...(!performerName && collectionFilterMode === "studio"
+          ? { collectionMode: "studio" as const, collectionValue: scene.studio }
+          : !performerName && collectionFilterMode === "site"
+            ? { collectionMode: "site" as const, collectionValue: scene.site }
+            : {}),
+      };
+    }),
+  );
+  const collectionExtraCountsByScene = await getExtraSceneCountsForCollections(
+    result.records.map((scene) => ({
+      sceneId: scene.id,
+      studio: scene.studio,
+      site: scene.site,
+      mainPerformer: scene.detailPerformer || performerName,
+      category: scene.detailCategory || category,
+    })),
+  );
   return (
     <section
       className="detail-scenes"
@@ -396,9 +581,31 @@ export function SceneGrid({
                 key={scene.id}
                 scene={scene}
                 performerName={performerName}
-                category={category}
+                performerLabel={
+                  collectionFilterMode === "performer" ||
+                  (Boolean(performerName) &&
+                    (collectionFilterMode === "studio" ||
+                      collectionFilterMode === "site"))
+                    ? "With"
+                    : "Cast"
+                }
+                excludedPerformerNames={excludedPerformerNames}
+                showExtraCounts={showExtraCounts}
+                showStudio={showStudio}
+                showSite={showSite}
+                showSiteExtraCounts={showSiteExtraCounts}
+                collectionFilterMode={collectionFilterMode}
                 canFavorite={canFavorite}
-                returnHref={pageHref(path, filters, result.page)}
+                directoryPerformersByName={directoryPerformersByName}
+                extraSceneCounts={
+                  extraSceneCountsByCard.get(scene.id) ?? new Map()
+                }
+                collectionExtraCounts={
+                  collectionExtraCountsByScene.get(scene.id) ?? {
+                    studio: 0,
+                    site: 0,
+                  }
+                }
               />
             ))}
           </div>

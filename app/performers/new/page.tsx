@@ -4,6 +4,9 @@ import { CreatePerformerForm } from "@/components/create-performer-form";
 import { FormPageSkeleton } from "@/components/form-page-skeleton";
 import { getPerformerCustomOptions } from "@/lib/custom-options";
 import { requireEditor } from "@/lib/auth/roles";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Create Performer Profile" };
 
 export default function NewPerformerPage() {
   return (

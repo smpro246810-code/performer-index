@@ -8,6 +8,7 @@ const performerFieldShape = Object.fromEntries(
 ) as Record<string, z.ZodString>;
 
 const categories = new Set(["pornstars", "of-models", "celebrities"]);
+const genders = new Set(["Female", "Male", "Trans"]);
 
 export const performerFormSchema = z
   .object(performerFieldShape)
@@ -24,6 +25,13 @@ export const performerFormSchema = z
         code: "custom",
         path: ["Category"],
         message: "Choose a category.",
+      });
+    }
+    if (values.Category === "pornstars" && !genders.has(values.Gender ?? "")) {
+      context.addIssue({
+        code: "custom",
+        path: ["Gender"],
+        message: "Choose a gender: Female, Male, or Trans.",
       });
     }
 

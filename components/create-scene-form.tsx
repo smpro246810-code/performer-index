@@ -393,23 +393,61 @@ export function SceneForm({
           >
             <legend>{section.title}</legend>
             <div className="performer-form__grid">
-              {section.fields.map((field) => (
-                <FieldControl
-                  key={field.name}
-                  field={field}
-                  register={register}
-                  control={control}
-                  errors={errors}
-                  distributors={distributors}
-                  studios={studios}
-                  selectedDistributor={selectedDistributor}
-                  selectedSite={selectedSite}
-                  selectedTeleSave={selectedTeleSave}
-                  onDistributorChange={() =>
-                    setValue("site", "", { shouldValidate: true })
-                  }
-                />
-              ))}
+              {section.fields
+                .filter(
+                  (field) =>
+                    ![
+                      "femaleTagPartners",
+                      "maleTagPartners",
+                      "transTagPartners",
+                    ].includes(field.name),
+                )
+                .map((field) => (
+                  <FieldControl
+                    key={field.name}
+                    field={field}
+                    register={register}
+                    control={control}
+                    errors={errors}
+                    distributors={distributors}
+                    studios={studios}
+                    selectedDistributor={selectedDistributor}
+                    selectedSite={selectedSite}
+                    selectedTeleSave={selectedTeleSave}
+                    onDistributorChange={() =>
+                      setValue("site", "", { shouldValidate: true })
+                    }
+                  />
+                ))}
+              {section.title === "Scene Details" ? (
+                <div className="scene-tag-partners-row">
+                  {section.fields
+                    .filter((field) =>
+                      [
+                        "femaleTagPartners",
+                        "maleTagPartners",
+                        "transTagPartners",
+                      ].includes(field.name),
+                    )
+                    .map((field) => (
+                      <FieldControl
+                        key={field.name}
+                        field={field}
+                        register={register}
+                        control={control}
+                        errors={errors}
+                        distributors={distributors}
+                        studios={studios}
+                        selectedDistributor={selectedDistributor}
+                        selectedSite={selectedSite}
+                        selectedTeleSave={selectedTeleSave}
+                        onDistributorChange={() =>
+                          setValue("site", "", { shouldValidate: true })
+                        }
+                      />
+                    ))}
+                </div>
+              ) : null}
             </div>
           </fieldset>
         ))}

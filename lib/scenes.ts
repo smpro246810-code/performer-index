@@ -130,6 +130,27 @@ function normalizedPerformerName(value: string) {
     .toLocaleLowerCase();
 }
 
+function performerOptionName(value: string) {
+  return value.replace(/\s*\(Trans\)\s*$/i, "").trim();
+}
+
+function uniquePerformerOptions(items: Iterable<string>) {
+  const unique = new Map<string, string>();
+  for (const item of items) {
+    const name = item.trim();
+    const baseName = performerOptionName(name);
+    const key = normalizedPerformerName(baseName);
+    if (!key) continue;
+    const existing = unique.get(key);
+    if (
+      !existing ||
+      (/\(Trans\)\s*$/i.test(name) && !/\(Trans\)\s*$/i.test(existing))
+    )
+      unique.set(key, name);
+  }
+  return [...unique.values()].sort((a, b) => a.localeCompare(b));
+}
+
 export function combinedFemaleTagPartners(
   femaleTagPartners: string[] | null | undefined,
   transTagPartners: string[] | null | undefined,
@@ -155,7 +176,7 @@ function selectedCombinedFemale(row: SceneRow, choices: string[]) {
   const combined = combinedFemaleTagPartners(
     row["Female Tag Partners"],
     row["Trans Tag Partners"],
-  ).map(normalizedPerformerName);
+  ).map((name) => normalizedPerformerName(performerOptionName(name)));
   return choices.some((choice) => combined.includes(choice));
 }
 
@@ -315,16 +336,29 @@ export async function resolveSceneCollectionValue(
 ): Promise<string | null> {
   const supabase = await createClient();
   const column = kind === "studio" ? "Network/Studio" : "Site/Webserie";
-  const quotedColumn = `"${column}"`;
-  const { data, error } = await supabase
-    .from("Scenes")
-    .select(quotedColumn)
-    .not(quotedColumn as keyof SceneRow, "is", null);
+  const { data, error } = await supabase.from("Scenes").select("*");
   if (error)
     throw new Error(`Could not resolve scene collection: ${error.message}`);
   const rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
   const values = new Set<string>();
   for (const row of rows) {
+    const value = row[column];
+    if (typeof value === "string" && sceneTitleSlug(value) === slug)
+      values.add(value);
+  }
+  return [...values].sort((a, b) => a.localeCompare(b))[0] ?? null;
+}
+
+export async function resolvePerformerCollectionValue(
+  kind: "studio" | "site",
+  performerName: string,
+  category: Category,
+  slug: string,
+): Promise<string | null> {
+  const { scenes } = await scenesForPerformer(performerName, category);
+  const column = kind === "studio" ? "Network/Studio" : "Site/Webserie";
+  const values = new Set<string>();
+  for (const row of scenes) {
     const value = row[column];
     if (typeof value === "string" && sceneTitleSlug(value) === slug)
       values.add(value);
@@ -343,7 +377,6 @@ export async function getScenesForCollection(
   let query = supabase.from("Scenes").select("*");
   if (kind === "tag")
     query = query.not('"Categories"' as keyof SceneRow, "is", null);
-  else query = query.eq(`"${column}"` as keyof SceneRow, value);
   const { data, error } = await query;
   if (error)
     throw new Error(`Could not load collection scenes: ${error.message}`);
@@ -361,7 +394,12 @@ export async function getScenesForCollection(
               ),
           ),
         )
-      : true,
+      : typeof row[column as keyof SceneRow] === "string" &&
+        (row[column as keyof SceneRow] as string)
+          .normalize("NFKC")
+          .trim()
+          .toLocaleLowerCase() ===
+          value.normalize("NFKC").trim().toLocaleLowerCase(),
   );
   const sceneIds = rows.map((row) => row.id);
   const links: Array<{ scene_id: string; performer_id: string }> = [];
@@ -375,11 +413,14 @@ export async function getScenesForCollection(
     links.push(...(chunk ?? []));
   }
   const performerIds = [...new Set(links.map((link) => link.performer_id))];
-  const performers = new Map<string, { name: string; category: Category }>();
+  const performers = new Map<
+    string,
+    { name: string; category: Category; gender: string }
+  >();
   for (let start = 0; start < performerIds.length; start += 500) {
     const { data: chunk, error: performerError } = await supabase
       .from("Performers")
-      .select("id, Name, Category")
+      .select("id, Name, Category, Gender")
       .in("id", performerIds.slice(start, start + 500));
     if (performerError)
       throw new Error(
@@ -397,7 +438,11 @@ export async function getScenesForCollection(
             rawCategory === "of"
           ? "of-models"
           : "pornstars";
-      performers.set(performer.id, { name: performer.Name, category });
+      performers.set(performer.id, {
+        name: performer.Name,
+        category,
+        gender: performer.Gender ?? "",
+      });
     }
   }
   const linksByScene = new Map<string, string[]>();
@@ -408,7 +453,7 @@ export async function getScenesForCollection(
     ]);
   const primaryByScene = new Map<
     string,
-    { name: string; category: Category }
+    { name: string; category: Category; gender: string }
   >();
   for (const row of rows) {
     const tagged = new Set(
@@ -420,8 +465,9 @@ export async function getScenesForCollection(
     );
     const linked = (linksByScene.get(row.id) ?? [])
       .map((id) => performers.get(id))
-      .filter((item): item is { name: string; category: Category } =>
-        Boolean(item),
+      .filter(
+        (item): item is { name: string; category: Category; gender: string } =>
+          Boolean(item),
       );
     const primary =
       linked.find((item) => !tagged.has(normalizedPerformerName(item.name))) ??
@@ -434,11 +480,21 @@ export async function getScenesForCollection(
   const dataColumns = normalizeValues(filters.dataColumns);
   const networks = normalizeValues(filters.networkStudio);
   const sites = normalizeValues(filters.siteWebserie);
-  const matching = rows.filter(
-    (row) =>
+  const matching = rows.filter((row) => {
+    const primaryName = primaryByScene.get(row.id)?.name;
+    const primaryKey = primaryName ? normalizedPerformerName(primaryName) : "";
+    const maleMatches =
+      selected(row["Male Tag Partners"], male) ||
+      !male.length ||
+      (primaryKey && male.includes(primaryKey));
+    const femaleMatches =
+      selectedCombinedFemale(row, female) ||
+      !female.length ||
+      (primaryKey && female.includes(primaryKey));
+    return (
       (!q || `${row.Title} ${row.Name}`.toLocaleLowerCase().includes(q)) &&
-      selected(row["Male Tag Partners"], male) &&
-      selectedCombinedFemale(row, female) &&
+      maleMatches &&
+      femaleMatches &&
       matchesSceneTags(row, filters.sceneTags ?? []) &&
       matchesSceneType(row, filters.sceneType ?? []) &&
       (!networks.length ||
@@ -448,8 +504,9 @@ export async function getScenesForCollection(
       (!dataColumns.length ||
         (filters.dataMode === "missing"
           ? dataColumns.every((column) => !hasSceneDataValue(row, column))
-          : dataColumns.some((column) => hasSceneDataValue(row, column)))),
-  );
+          : dataColumns.some((column) => hasSceneDataValue(row, column))))
+    );
+  });
   const availableSorts: SceneSort[] = [
     "created_at",
     "updated_at",
@@ -513,6 +570,14 @@ export async function getScenesForCollection(
         )
       : rows;
   for (const row of rows) {
+    const primary = primaryByScene.get(row.id);
+    if (primary) {
+      const gender = primary.gender.toLocaleLowerCase();
+      if (gender.includes("male") && !gender.includes("female"))
+        optionSets.maleTagPartner.add(primary.name);
+      else if (gender.includes("female") || gender.includes("trans"))
+        optionSets.femaleTagPartner.add(primary.name);
+    }
     values(row["Male Tag Partners"]).forEach((item) =>
       optionSets.maleTagPartner.add(item),
     );
@@ -541,12 +606,8 @@ export async function getScenesForCollection(
     sort,
     available: true,
     filterOptions: {
-      maleTagPartner: [...optionSets.maleTagPartner].sort((a, b) =>
-        a.localeCompare(b),
-      ),
-      femaleTagPartner: [...optionSets.femaleTagPartner].sort((a, b) =>
-        a.localeCompare(b),
-      ),
+      maleTagPartner: uniquePerformerOptions(optionSets.maleTagPartner),
+      femaleTagPartner: uniquePerformerOptions(optionSets.femaleTagPartner),
       networkStudio: [...optionSets.networkStudio].sort((a, b) =>
         a.localeCompare(b),
       ),
@@ -672,6 +733,288 @@ export async function getSceneForPerformer(
     : null;
 }
 
+export async function getSceneByTitleSlug(slug: string): Promise<{
+  scene: Scene;
+  performer: { id: string; name: string; category: Category };
+} | null> {
+  const supabase = await createClient();
+  const { data: rows, error: scenesError } = await supabase
+    .from("Scenes")
+    .select("*");
+  if (scenesError)
+    throw new Error(`Could not load scenes: ${scenesError.message}`);
+
+  const row = ((rows ?? []) as SceneRow[]).find(
+    (item) =>
+      sceneTitleSlug(item.Title || item.Name || "Untitled scene") === slug,
+  );
+  if (!row) return null;
+
+  const { data: links, error: linksError } = await supabase
+    .from("ScenePerformers")
+    .select("performer_id")
+    .eq("scene_id", row.id);
+  if (linksError)
+    throw new Error(`Could not load scene performers: ${linksError.message}`);
+
+  const performerIds = [
+    ...new Set((links ?? []).map((link) => link.performer_id)),
+  ];
+  const performers: Array<{
+    id: string;
+    name: string;
+    category: Category;
+  }> = [];
+  if (performerIds.length) {
+    const { data: performerRows, error: performersError } = await supabase
+      .from("Performers")
+      .select("id,Name,Category")
+      .in("id", performerIds);
+    if (performersError)
+      throw new Error(
+        `Could not resolve scene performers: ${performersError.message}`,
+      );
+    for (const performer of performerRows ?? []) {
+      const rawCategory = performer.Category.toLocaleLowerCase().replace(
+        /[\s_]+/g,
+        "-",
+      );
+      const category: Category = rawCategory.includes("celeb")
+        ? "celebrities"
+        : rawCategory.includes("model") ||
+            rawCategory.includes("onlyfans") ||
+            rawCategory === "of"
+          ? "of-models"
+          : "pornstars";
+      performers.push({
+        id: performer.id,
+        name: performer.Name,
+        category,
+      });
+    }
+  }
+
+  const taggedNames = new Set(
+    [
+      ...values(row["Female Tag Partners"]),
+      ...values(row["Trans Tag Partners"]),
+      ...values(row["Male Tag Partners"]),
+    ].map(normalizedPerformerName),
+  );
+  const performer =
+    performers.find(
+      (item) => !taggedNames.has(normalizedPerformerName(item.name)),
+    ) ?? performers[0];
+  if (!performer) return null;
+
+  return {
+    scene: toScene(row, performer.name, true),
+    performer,
+  };
+}
+
+export async function getExtraSceneCountsForPartners(
+  performerName: string,
+  category: Category,
+  sceneId: string,
+  partnerNames: string[],
+): Promise<Map<string, number>> {
+  const { scenes } = await scenesForPerformer(performerName, category);
+  const counts = new Map<string, number>();
+  const cleanPartnerName = (value: string) =>
+    normalizedPerformerName(
+      value.replace(/\s*\{\d+\}/g, "").replace(/\s*\(Trans\)\s*$/i, ""),
+    );
+  for (const partnerName of partnerNames) {
+    const partnerKey = cleanPartnerName(partnerName);
+    if (!partnerKey) continue;
+    const matchingSceneIds = new Set<string>();
+    for (const row of scenes) {
+      if (row.id === sceneId) continue;
+      const tagPartners = [
+        ...values(row["Male Tag Partners"]),
+        ...values(row["Female Tag Partners"]),
+        ...values(row["Trans Tag Partners"]),
+      ].map(cleanPartnerName);
+      if (tagPartners.includes(partnerKey)) matchingSceneIds.add(row.id);
+    }
+    const count = matchingSceneIds.size;
+    if (count > 0) counts.set(partnerKey, count);
+  }
+
+  return counts;
+}
+
+export async function getExtraSceneCountsForSceneCards(
+  cards: Array<{
+    sceneId: string;
+    mainPerformer: string;
+    category: Category;
+    partnerNames: Array<{ name: string; category: Category }>;
+    collectionMode?: "studio" | "site";
+    collectionValue?: string;
+  }>,
+): Promise<Map<string, Map<string, number>>> {
+  const normalizeCollectionValue = (value: string) =>
+    value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const cleanPartnerName = (value: string) =>
+    normalizedPerformerName(
+      value.replace(/\s*\{\d+\}/g, "").replace(/\s*\(Trans\)\s*$/i, ""),
+    );
+  const performerLookupName = (value: string) =>
+    value
+      .replace(/\s*\{\d+\}/g, "")
+      .replace(/\s*\(Trans\)\s*$/i, "")
+      .trim();
+  const scenesByPerformer = new Map<
+    string,
+    Awaited<ReturnType<typeof scenesForPerformer>>
+  >();
+  const result = new Map<string, Map<string, number>>();
+
+  for (const card of cards) {
+    if (!card.mainPerformer) continue;
+    const performerKey = `${card.category}:${normalizedPerformerName(card.mainPerformer)}`;
+    let performerScenes = scenesByPerformer.get(performerKey);
+    if (!performerScenes) {
+      performerScenes = await scenesForPerformer(
+        card.mainPerformer,
+        card.category,
+      );
+      scenesByPerformer.set(performerKey, performerScenes);
+    }
+
+    const counts = new Map<string, number>();
+    for (const partner of card.partnerNames) {
+      const partnerName = partner.name;
+      const partnerKey = cleanPartnerName(partnerName);
+      if (!partnerKey) continue;
+      const matchingSceneIds = new Set<string>();
+      if (card.collectionMode) {
+        const partnerPerformerKey = `${partner.category}:${partnerKey}`;
+        let partnerScenes = scenesByPerformer.get(partnerPerformerKey);
+        if (!partnerScenes) {
+          partnerScenes = await scenesForPerformer(
+            performerLookupName(partnerName),
+            partner.category,
+          );
+          scenesByPerformer.set(partnerPerformerKey, partnerScenes);
+        }
+        for (const row of partnerScenes.scenes) {
+          if (row.id === card.sceneId) continue;
+          const collectionMatches =
+            card.collectionMode === "studio"
+              ? normalizeCollectionValue(row["Network/Studio"] ?? "") ===
+                normalizeCollectionValue(card.collectionValue ?? "")
+              : normalizeCollectionValue(row["Site/Webserie"] ?? "") ===
+                normalizeCollectionValue(card.collectionValue ?? "");
+          if (collectionMatches) matchingSceneIds.add(row.id);
+        }
+      } else {
+        for (const row of performerScenes.scenes) {
+          if (row.id === card.sceneId) continue;
+          const tagPartners = [
+            ...values(row["Male Tag Partners"]),
+            ...values(row["Female Tag Partners"]),
+            ...values(row["Trans Tag Partners"]),
+          ].map(cleanPartnerName);
+          if (tagPartners.includes(partnerKey)) matchingSceneIds.add(row.id);
+        }
+      }
+      const count = matchingSceneIds.size;
+      if (count > 0) counts.set(partnerKey, count);
+    }
+    result.set(card.sceneId, counts);
+  }
+
+  return result;
+}
+
+export async function getExtraSceneCountsForCollections(
+  scenes: Array<{
+    sceneId: string;
+    studio: string;
+    site: string;
+    mainPerformer: string;
+    category: Category;
+  }>,
+): Promise<Map<string, { studio: number; site: number }>> {
+  const normalizeCollectionValue = (value: string) =>
+    value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const counts = new Map<string, { studio: number; site: number }>();
+  const scenesByPerformer = new Map<
+    string,
+    Awaited<ReturnType<typeof scenesForPerformer>>
+  >();
+
+  for (const scene of scenes) {
+    if (!scene.mainPerformer) {
+      counts.set(scene.sceneId, { studio: 0, site: 0 });
+      continue;
+    }
+    const performerKey = `${scene.category}:${normalizeCollectionValue(scene.mainPerformer)}`;
+    let performerScenes = scenesByPerformer.get(performerKey);
+    if (!performerScenes) {
+      performerScenes = await scenesForPerformer(
+        scene.mainPerformer,
+        scene.category,
+      );
+      scenesByPerformer.set(performerKey, performerScenes);
+    }
+    const studioKey = normalizeCollectionValue(scene.studio);
+    const siteKey = normalizeCollectionValue(scene.site);
+    const studioSceneIds = new Set<string>();
+    const siteSceneIds = new Set<string>();
+    for (const row of performerScenes.scenes) {
+      if (row.id === scene.sceneId) continue;
+      if (
+        studioKey &&
+        normalizeCollectionValue(row["Network/Studio"] ?? "") === studioKey
+      )
+        studioSceneIds.add(row.id);
+      if (
+        siteKey &&
+        normalizeCollectionValue(row["Site/Webserie"] ?? "") === siteKey
+      )
+        siteSceneIds.add(row.id);
+    }
+    counts.set(scene.sceneId, {
+      studio: studioSceneIds.size,
+      site: siteSceneIds.size,
+    });
+  }
+
+  return counts;
+}
+
+export async function resolvePairingPartnerName(
+  mainPerformerName: string,
+  category: Category,
+  partnerSlug: string,
+): Promise<string | null> {
+  const { scenes } = await scenesForPerformer(mainPerformerName, category);
+  for (const row of scenes) {
+    const tagPartners = [
+      ...values(row["Male Tag Partners"]),
+      ...values(row["Female Tag Partners"]),
+      ...values(row["Trans Tag Partners"]),
+    ];
+    for (const partnerName of tagPartners) {
+      const cleanName = partnerName
+        .replace(/\s*\{\d+\}/g, "")
+        .replace(/\s*\(Trans\)\s*$/i, "")
+        .trim();
+      const cleanSlug = cleanName
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, "-")
+        .replace(/^-|-$/g, "");
+      if (cleanSlug === partnerSlug) return cleanName;
+    }
+  }
+  return null;
+}
+
 function normalizeValues(input: string[] | undefined) {
   return [
     ...new Set(
@@ -703,7 +1046,7 @@ export async function getScenesForPerformer(
   const male = normalizeValues(filters.maleTagPartner),
     female = normalizeValues(filters.femaleTagPartner);
   const network = normalizeValues(filters.networkStudio),
-    site = network.length ? normalizeValues(filters.siteWebserie) : [];
+    site = normalizeValues(filters.siteWebserie);
   const dataColumns = normalizeValues(filters.dataColumns);
   const rows = scenes.filter((row) => {
     const matchesDataColumns =
@@ -724,6 +1067,13 @@ export async function getScenesForPerformer(
       matchesDataColumns
     );
   });
+  const optionRows = scenes.filter(
+    (row) =>
+      (!network.length ||
+        network.includes((row["Network/Studio"] ?? "").toLocaleLowerCase())) &&
+      (!site.length ||
+        site.includes((row["Site/Webserie"] ?? "").toLocaleLowerCase())),
+  );
 
   const optionSets = {
     maleTagPartner: new Set<string>(),
@@ -731,14 +1081,73 @@ export async function getScenesForPerformer(
     networkStudio: new Set<string>(),
     siteWebserie: new Set<string>(),
   };
-  for (const row of scenes) {
-    values(row["Male Tag Partners"]).forEach((value) =>
-      optionSets.maleTagPartner.add(value),
-    );
+  const sceneNameGenders = new Map<string, string>();
+  const sceneNames = [
+    ...new Set(
+      optionRows
+        .map((row) =>
+          performerOptionName(row.Name)
+            .replace(/\s*\{\d+\}/g, "")
+            .trim(),
+        )
+        .filter(Boolean),
+    ),
+  ];
+  const supabase = await createClient();
+  for (let start = 0; start < sceneNames.length; start += 500) {
+    const { data, error } = await supabase
+      .from("Performers")
+      .select("Name, Gender")
+      .in("Name", sceneNames.slice(start, start + 500));
+    if (error)
+      throw new Error(
+        `Could not resolve scene performer genders: ${error.message}`,
+      );
+    for (const performer of data ?? [])
+      sceneNameGenders.set(
+        normalizedPerformerName(performer.Name),
+        performer.Gender ?? "",
+      );
+  }
+  const currentPerformerKey = normalizedPerformerName(performerName);
+  for (const row of optionRows) {
+    const sceneName = row.Name.trim();
+    const sceneNameBase = performerOptionName(sceneName)
+      .replace(/\s*\{\d+\}/g, "")
+      .trim();
+    const sceneNameKey = normalizedPerformerName(sceneNameBase);
+    const sceneNameGender =
+      sceneNameGenders.get(sceneNameKey)?.toLocaleLowerCase() ?? "";
+    if (sceneNameKey && sceneNameKey !== currentPerformerKey) {
+      if (
+        sceneNameGender.includes("male") &&
+        !sceneNameGender.includes("female")
+      )
+        optionSets.maleTagPartner.add(sceneName);
+      else if (
+        sceneNameGender.includes("female") ||
+        sceneNameGender.includes("trans")
+      )
+        optionSets.femaleTagPartner.add(sceneName);
+    }
+    values(row["Male Tag Partners"])
+      .filter(
+        (value) =>
+          normalizedPerformerName(
+            value.replace(/\s*\{\d+\}/g, "").replace(/\s*\(Trans\)\s*$/i, ""),
+          ) !== currentPerformerKey,
+      )
+      .forEach((value) => optionSets.maleTagPartner.add(value));
     combinedFemaleTagPartners(
       row["Female Tag Partners"],
       row["Trans Tag Partners"],
-    ).forEach((value) => optionSets.femaleTagPartner.add(value));
+    )
+      .filter(
+        (value) =>
+          normalizedPerformerName(performerOptionName(value)) !==
+          normalizedPerformerName(performerName),
+      )
+      .forEach((value) => optionSets.femaleTagPartner.add(value));
     if (row["Network/Studio"])
       optionSets.networkStudio.add(row["Network/Studio"]);
     if (
@@ -803,20 +1212,193 @@ export async function getScenesForPerformer(
     sort,
     available: true,
     filterOptions: {
-      maleTagPartner: [...optionSets.maleTagPartner].sort((a, b) =>
-        a.localeCompare(b),
-      ),
-      femaleTagPartner: [...optionSets.femaleTagPartner].sort((a, b) =>
-        a.localeCompare(b),
-      ),
+      maleTagPartner: uniquePerformerOptions(optionSets.maleTagPartner),
+      femaleTagPartner: uniquePerformerOptions(optionSets.femaleTagPartner),
       networkStudio: [...optionSets.networkStudio].sort((a, b) =>
         a.localeCompare(b),
       ),
       siteWebserie: [...optionSets.siteWebserie].sort((a, b) =>
         a.localeCompare(b),
       ),
-      tags: sceneTagOptions(scenes),
-      sceneType: sceneTypeOptions(scenes),
+      tags: sceneTagOptions(optionRows),
+      sceneType: sceneTypeOptions(optionRows),
+      dataColumns: sceneDataFilterOptions,
+    } satisfies SceneFilterOptions,
+  };
+}
+
+export async function getScenesForPairing(
+  mainPerformerName: string,
+  mainPerformerCategory: Category,
+  partnerName: string,
+  filters: SceneFilters = {},
+  mainPerformerGender = "",
+) {
+  const { scenes, mainPerformersByScene } = await scenesForPerformer(
+    mainPerformerName,
+    mainPerformerCategory,
+  );
+  const partnerKey = normalizedPerformerName(
+    partnerName.replace(/\s*\{\d+\}/g, "").replace(/\s*\(Trans\)\s*$/i, ""),
+  );
+  const pairedPerformerKeys = new Set([
+    normalizedPerformerName(mainPerformerName),
+    partnerKey,
+  ]);
+  const male = normalizeValues(filters.maleTagPartner);
+  const female = normalizeValues(filters.femaleTagPartner);
+  const normalizedGender = mainPerformerGender.toLocaleLowerCase();
+  const mainIsMale = normalizedGender === "male";
+  const mainIsFemale =
+    normalizedGender === "female" || normalizedGender === "trans";
+  const q = filters.q?.trim().toLocaleLowerCase() ?? "";
+  const pairingScenes = scenes.filter((row) => {
+    const tagPartners = [
+      ...values(row["Male Tag Partners"]),
+      ...values(row["Female Tag Partners"]),
+      ...values(row["Trans Tag Partners"]),
+    ].map((name) =>
+      normalizedPerformerName(
+        name.replace(/\s*\{\d+\}/g, "").replace(/\s*\(Trans\)\s*$/i, ""),
+      ),
+    );
+    return tagPartners.includes(partnerKey);
+  });
+  const rows = pairingScenes.filter(
+    (row) =>
+      (!q || `${row.Title} ${row.Name}`.toLocaleLowerCase().includes(q)) &&
+      (selected(row["Male Tag Partners"], male) ||
+        !male.length ||
+        (mainIsMale && male.includes(normalizedPerformerName(row.Name)))) &&
+      (selectedCombinedFemale(row, female) ||
+        !female.length ||
+        (mainIsFemale &&
+          female.includes(
+            normalizedPerformerName(performerOptionName(row.Name)),
+          ))) &&
+      matchesSceneTags(row, filters.sceneTags ?? []) &&
+      matchesSceneType(row, filters.sceneType ?? []) &&
+      (!filters.networkStudio?.length ||
+        normalizeValues(filters.networkStudio).includes(
+          (row["Network/Studio"] ?? "").toLocaleLowerCase(),
+        )) &&
+      (!filters.siteWebserie?.length ||
+        normalizeValues(filters.siteWebserie).includes(
+          (row["Site/Webserie"] ?? "").toLocaleLowerCase(),
+        )),
+  );
+
+  const availableSorts: SceneSort[] = [
+    "created_at",
+    "updated_at",
+    "release-date",
+    "data18-id",
+    "duration",
+    "title",
+  ];
+  const sort = availableSorts.includes(filters.sort as SceneSort)
+    ? (filters.sort as SceneSort)
+    : "created_at";
+  const direction = filters.direction === "desc" ? -1 : 1;
+  rows.sort((a, b) => {
+    if (sort === "data18-id") {
+      const firstId = data18SceneId(a);
+      const secondId = data18SceneId(b);
+      if (firstId === null) return secondId === null ? 0 : 1;
+      if (secondId === null) return -1;
+      return (firstId - secondId) * direction;
+    }
+    const result =
+      sort === "created_at"
+        ? a.created_at.localeCompare(b.created_at)
+        : sort === "updated_at"
+          ? a.updated_at.localeCompare(b.updated_at)
+          : sort === "title"
+            ? a.Title.localeCompare(b.Title)
+            : sort === "release-date"
+              ? (a["Release Date"] ?? "").localeCompare(b["Release Date"] ?? "")
+              : (a.Duration ?? -1) - (b.Duration ?? -1);
+    return result * direction;
+  });
+
+  const optionSets = {
+    maleTagPartner: new Set<string>(),
+    femaleTagPartner: new Set<string>(),
+    networkStudio: new Set<string>(),
+    siteWebserie: new Set<string>(),
+  };
+  for (const row of pairingScenes) {
+    if (row.Name.trim()) {
+      if (mainIsMale) optionSets.maleTagPartner.add(row.Name);
+      else if (mainIsFemale) optionSets.femaleTagPartner.add(row.Name);
+    }
+    values(row["Male Tag Partners"])
+      .filter(
+        (value) =>
+          !pairedPerformerKeys.has(
+            normalizedPerformerName(
+              value.replace(/\s*\{\d+\}/g, "").replace(/\s*\(Trans\)\s*$/i, ""),
+            ),
+          ),
+      )
+      .forEach((value) => optionSets.maleTagPartner.add(value));
+    combinedFemaleTagPartners(
+      row["Female Tag Partners"],
+      row["Trans Tag Partners"],
+    )
+      .filter(
+        (value) =>
+          !pairedPerformerKeys.has(
+            normalizedPerformerName(performerOptionName(value)),
+          ),
+      )
+      .forEach((value) => optionSets.femaleTagPartner.add(value));
+    if (row["Network/Studio"])
+      optionSets.networkStudio.add(row["Network/Studio"]);
+  }
+  const selectedNetworks = normalizeValues(filters.networkStudio);
+  for (const row of pairingScenes) {
+    if (
+      row["Site/Webserie"] &&
+      (!selectedNetworks.length ||
+        selectedNetworks.includes(
+          (row["Network/Studio"] ?? "").toLocaleLowerCase(),
+        ))
+    )
+      optionSets.siteWebserie.add(row["Site/Webserie"]);
+  }
+  const pageSize = Math.min(
+    100,
+    Math.max(1, Math.floor(filters.pageSize ?? 24)),
+  );
+  const total = rows.length;
+  const totalPages = Math.ceil(total / pageSize);
+  const page = Math.min(
+    Math.max(1, Math.floor(filters.page ?? 1)),
+    Math.max(1, totalPages),
+  );
+  const pageRows = rows.slice((page - 1) * pageSize, page * pageSize);
+  return {
+    records: pageRows.map((row) =>
+      toScene(row, mainPerformersByScene.get(row.id) ?? mainPerformerName),
+    ),
+    total,
+    page,
+    pageSize,
+    totalPages,
+    sort,
+    available: true,
+    filterOptions: {
+      maleTagPartner: uniquePerformerOptions(optionSets.maleTagPartner),
+      femaleTagPartner: uniquePerformerOptions(optionSets.femaleTagPartner),
+      networkStudio: [...optionSets.networkStudio].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+      siteWebserie: [...optionSets.siteWebserie].sort((a, b) =>
+        a.localeCompare(b),
+      ),
+      tags: sceneTagOptions(pairingScenes),
+      sceneType: sceneTypeOptions(pairingScenes),
       dataColumns: sceneDataFilterOptions,
     } satisfies SceneFilterOptions,
   };

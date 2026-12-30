@@ -19,13 +19,18 @@ import {
 } from "@/components/collection-navigation";
 import {
   findPerformerDirectoryEntries,
-  getPerformerBySlug,
   performerSlug as createPerformerSlug,
 } from "@/lib/performers";
-import { getSceneForPerformer, sceneTitleSlug } from "@/lib/scenes";
+import {
+  getExtraSceneCountsForCollections,
+  getExtraSceneCountsForPartners,
+  getSceneByTitleSlug,
+  sceneTitleSlug,
+} from "@/lib/scenes";
 import { isHttpUrl } from "@/lib/image-urls";
 import { getCurrentRole } from "@/lib/auth/roles";
 import type { Category } from "@/lib/performers";
+import type { Metadata } from "next";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 type SceneDetailPageProps = {
@@ -33,8 +38,12 @@ type SceneDetailPageProps = {
   searchParams: Promise<SearchParams>;
 };
 
-function firstValue(value: string | string[] | undefined): string {
-  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+export async function generateMetadata({
+  params,
+}: SceneDetailPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const resolved = await getSceneByTitleSlug(slug);
+  return { title: resolved?.scene.title ?? "Scene" };
 }
 
 function displayValue(value: unknown): string {
@@ -115,6 +124,16 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function normalizeTagPartnerName(value: string): string {
+  return value
+    .replace(/\s*\{\d+\}/g, "")
+    .replace(/\s*\(Trans\)\s*$/i, "")
+    .normalize("NFKC")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase();
+}
+
 const categoryPaths: Record<Category, string> = {
   pornstars: "pornstar",
   "of-models": "model",
@@ -134,39 +153,19 @@ async function SceneDetailContent({
   searchParams,
 }: SceneDetailPageProps) {
   await io();
-  const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const performerSlug = firstValue(query.performer);
-  const categoryValue = firstValue(query.category);
-  const sceneId = firstValue(query.id);
-  const requestedReturn = firstValue(query.return);
-
-  if (
-    !performerSlug ||
-    !sceneId ||
-    !Object.hasOwn(categoryPaths, categoryValue)
-  ) {
-    notFound();
-  }
-
-  const category = categoryValue as Category;
-  const sceneDetailParams = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
-    for (const item of Array.isArray(value) ? value : value ? [value] : [])
-      sceneDetailParams.append(key, item);
-  }
-  const sceneDetailQuery = sceneDetailParams.toString();
-  const sceneDetailHref = `/scenes/${slug}${sceneDetailQuery ? `?${sceneDetailQuery}` : ""}`;
-  const performer = await getPerformerBySlug(performerSlug);
-  if (!performer || performer.category !== category) notFound();
-
-  const scene = await getSceneForPerformer(performer.name, category, sceneId);
-  if (!scene || sceneTitleSlug(scene.title) !== slug) notFound();
+  void searchParams;
+  const { slug } = await params;
+  const resolved = await getSceneByTitleSlug(slug);
+  if (!resolved) notFound();
+  const { scene, performer } = resolved;
+  if (sceneTitleSlug(scene.title) !== slug) notFound();
+  const category = performer.category;
+  const performerSlug = createPerformerSlug(performer.name);
+  const sceneId = scene.id;
+  const sceneDetailHref = `/scene/${slug}`;
   const detailDuration = formatDuration(scene.metadata?.Duration);
   const role = await getCurrentRole();
-  const backHref =
-    requestedReturn.startsWith("/") && !requestedReturn.startsWith("//")
-      ? requestedReturn
-      : `/${categoryPaths[category]}/${performerSlug}`;
+  const backHref = `/${categoryPaths[category]}/${performerSlug}`;
 
   const scenePerformers = [
     scene.mainPerformer || performer.name,
@@ -180,13 +179,37 @@ async function SceneDetailContent({
         .map((name) => [name.toLocaleLowerCase(), name] as const),
     ).values(),
   ];
-  const directoryPerformers =
-    await findPerformerDirectoryEntries(listedPerformers);
+  const directoryPerformers = await findPerformerDirectoryEntries(
+    listedPerformers.map(normalizeTagPartnerName),
+  );
   const directoryPerformersByName = new Map(
     directoryPerformers.map((entry) => [
       entry.name.trim().toLocaleLowerCase(),
       entry,
     ]),
+  );
+  const tagPartnerNames = [...scene.femalePerformers, ...scene.malePerformers];
+  const extraSceneCounts = await getExtraSceneCountsForPartners(
+    performer.name,
+    category,
+    sceneId,
+    tagPartnerNames,
+  );
+  const collectionExtraCountsByScene = await getExtraSceneCountsForCollections([
+    {
+      sceneId,
+      studio: scene.studio,
+      site: scene.site,
+      mainPerformer: performer.name,
+      category,
+    },
+  ]);
+  const collectionExtraCounts = collectionExtraCountsByScene.get(sceneId) ?? {
+    studio: 0,
+    site: 0,
+  };
+  const tagPartnerKeys = new Set(
+    tagPartnerNames.map(normalizeTagPartnerName).filter(Boolean),
   );
   const categoryEntries = sceneCategoryEntries(scene.metadata?.Categories);
   const story = displayValue(scene.metadata?.Story).trim();
@@ -203,11 +226,6 @@ async function SceneDetailContent({
           ),
         )
       : [story];
-  const editParams = new URLSearchParams({
-    performer: createPerformerSlug(performer.name),
-    category,
-    id: sceneId,
-  });
   const metadataValue = (label: string) =>
     displayValue(scene.metadata?.[label]);
   const teleLabel = metadataValue("TeleLabel");
@@ -253,7 +271,7 @@ async function SceneDetailContent({
     >
       <SceneReturnLink
         className="scene-detail__action-button scene-detail__action-button--edit"
-        href={`/scenes/${slug}/edit?${editParams.toString()}`}
+        href={`/scene/${slug}/edit`}
       >
         Edit Scene
       </SceneReturnLink>
@@ -284,8 +302,10 @@ async function SceneDetailContent({
           <p className="scene-detail__performers">
             {listedPerformers.map((name, index) => {
               const directoryEntry = directoryPerformersByName.get(
-                name.toLocaleLowerCase(),
+                normalizeTagPartnerName(name),
               );
+              const partnerKey = normalizeTagPartnerName(name);
+              const extraCount = extraSceneCounts.get(partnerKey);
               return (
                 <span key={`${name}-${index}`}>
                   {index > 0 ? ", " : ""}
@@ -298,6 +318,15 @@ async function SceneDetailContent({
                   ) : (
                     name
                   )}
+                  {tagPartnerKeys.has(partnerKey) && extraCount ? (
+                    <Link
+                      className="scene-detail__extra-count"
+                      href={`/scenes/pairings/${createPerformerSlug(performer.name)}_${createPerformerSlug(directoryEntry?.name ?? name)}`}
+                      aria-label={`${extraCount} extra scenes with this partner`}
+                    >
+                      [+{extraCount}]
+                    </Link>
+                  ) : null}
                 </span>
               );
             })}
@@ -376,12 +405,20 @@ async function SceneDetailContent({
                     </svg>
                     <span className="scene-detail__fact-copy">
                       <strong>Studio:</strong>
-                      <CollectionValueLink
-                        href={`/scenes/by/studio/${sceneTitleSlug(scene.studio)}`}
-                        value={scene.studio}
-                        returnLabel={`Back to ${scene.title}`}
-                        returnHref={sceneDetailHref}
-                      />
+                      <Link
+                        href={`/scenes/studio/${sceneTitleSlug(scene.studio)}`}
+                      >
+                        {scene.studio}
+                      </Link>
+                      {collectionExtraCounts.studio ? (
+                        <Link
+                          className="scene-detail__extra-count"
+                          href={`/scenes/studio/${sceneTitleSlug(scene.studio)}/${createPerformerSlug(performer.name)}`}
+                          aria-label={`${collectionExtraCounts.studio} extra scenes under this Network/Studio`}
+                        >
+                          [+{collectionExtraCounts.studio}]
+                        </Link>
+                      ) : null}
                     </span>
                   </span>
                 ) : null}
@@ -393,12 +430,18 @@ async function SceneDetailContent({
                     </svg>
                     <span className="scene-detail__fact-copy">
                       <strong>Site:</strong>
-                      <CollectionValueLink
-                        href={`/scenes/by/site/${sceneTitleSlug(scene.site)}`}
-                        value={scene.site}
-                        returnLabel={`Back to ${scene.title}`}
-                        returnHref={sceneDetailHref}
-                      />
+                      <Link href={`/scenes/site/${sceneTitleSlug(scene.site)}`}>
+                        {scene.site}
+                      </Link>
+                      {collectionExtraCounts.site ? (
+                        <Link
+                          className="scene-detail__extra-count"
+                          href={`/scenes/site/${sceneTitleSlug(scene.site)}/${createPerformerSlug(performer.name)}`}
+                          aria-label={`${collectionExtraCounts.site} extra scenes under this Site/Webserie`}
+                        >
+                          [+{collectionExtraCounts.site}]
+                        </Link>
+                      ) : null}
                     </span>
                   </span>
                 ) : null}
@@ -414,7 +457,7 @@ async function SceneDetailContent({
                         <span key={`${label}-${tag}-${tagIndex}`}>
                           {tagIndex > 0 ? ", " : null}
                           <CollectionValueLink
-                            href={`/scenes/by/tags/${sceneTitleSlug(label)}/${sceneTitleSlug(tag)}`}
+                            href={`/scenes/tags/${sceneTitleSlug(label)}/${sceneTitleSlug(tag)}`}
                             value={tag}
                             returnLabel={`Back to ${scene.title}`}
                             returnHref={sceneDetailHref}

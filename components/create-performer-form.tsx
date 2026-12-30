@@ -10,6 +10,7 @@ import {
   type Control,
   type FieldErrors,
   type UseFormRegister,
+  type UseFormSetValue,
 } from "react-hook-form";
 import { startTransition, useActionState, useEffect } from "react";
 import { createPerformer, updatePerformer } from "@/app/actions/performers";
@@ -42,16 +43,20 @@ function FieldControl({
   control,
   errors,
   options,
+  setValue,
 }: {
   field: PerformerFormField;
   register: UseFormRegister<PerformerFormValues>;
   control: Control<PerformerFormValues>;
   errors: FieldErrors<PerformerFormValues>;
   options: PerformerCustomOptions;
+  setValue: UseFormSetValue<PerformerFormValues>;
 }) {
   const id = `performer-${field.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const formError = errors[field.name]?.message;
   const currentValue = useWatch({ control, name: field.name });
+  const selectedCategory = useWatch({ control, name: "Category" });
+  if (field.kind === "gender" && selectedCategory !== "pornstars") return null;
   const optionValues =
     field.kind === "options" && field.optionsKey
       ? options[field.optionsKey]
@@ -179,6 +184,29 @@ function FieldControl({
       />
     );
   } else if (field.kind === "category") {
+    const categoryRegistration = register(field.name);
+    input = (
+      <select
+        {...categoryRegistration}
+        {...controlProps}
+        className={selectClassName}
+        defaultValue=""
+        onChange={(event) => {
+          categoryRegistration.onChange(event);
+          if (event.target.value !== "pornstars") {
+            setValue("Gender", "", { shouldDirty: true });
+          }
+        }}
+      >
+        <option value="" disabled>
+          {field.name}
+        </option>
+        <option value="pornstars">Pornstar</option>
+        <option value="of-models">OF Model</option>
+        <option value="celebrities">Celebrity</option>
+      </select>
+    );
+  } else if (field.kind === "gender") {
     input = (
       <select
         {...register(field.name)}
@@ -187,11 +215,11 @@ function FieldControl({
         defaultValue=""
       >
         <option value="" disabled>
-          {field.name}
+          Gender
         </option>
-        <option value="pornstars">Pornstar</option>
-        <option value="of-models">OF Model</option>
-        <option value="celebrities">Celebrity</option>
+        <option value="Female">Female</option>
+        <option value="Male">Male</option>
+        <option value="Trans">Trans</option>
       </select>
     );
   } else if (field.kind === "boolean") {
@@ -271,6 +299,7 @@ export function CreatePerformerForm({
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<PerformerFormValues>({
     resolver: zodResolver(performerFormSchema),
@@ -303,6 +332,7 @@ export function CreatePerformerForm({
             control={control}
             errors={errors}
             options={options}
+            setValue={setValue}
             key={field.name}
           />
         ))}

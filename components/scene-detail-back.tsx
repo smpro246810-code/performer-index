@@ -154,8 +154,10 @@ export function SceneScrollRestoration() {
       const savedUrl = new URL(savedPosition.href, window.location.origin);
       const activeUrl = new URL(currentUrl, window.location.origin);
       sameScene =
-        savedUrl.pathname.startsWith("/scenes/") &&
-        activeUrl.pathname.startsWith("/scenes/") &&
+        (savedUrl.pathname.startsWith("/scene/") ||
+          savedUrl.pathname.startsWith("/scenes/")) &&
+        (activeUrl.pathname.startsWith("/scene/") ||
+          activeUrl.pathname.startsWith("/scenes/")) &&
         Boolean(savedUrl.searchParams.get("id")) &&
         savedUrl.searchParams.get("id") === activeUrl.searchParams.get("id") &&
         savedUrl.searchParams.get("performer") ===
