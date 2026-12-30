@@ -733,9 +733,13 @@ export async function getSceneForPerformer(
     : null;
 }
 
-export async function getSceneByTitleSlug(slug: string): Promise<{
+export async function getSceneByTitleSlug(
+  slug: string,
+  requestedPerformerId?: string,
+): Promise<{
   scene: Scene;
   performer: { id: string; name: string; category: Category };
+  primaryPerformer: { id: string; name: string; category: Category };
 } | null> {
   const supabase = await createClient();
   const { data: rows, error: scenesError } = await supabase
@@ -801,15 +805,19 @@ export async function getSceneByTitleSlug(slug: string): Promise<{
       ...values(row["Male Tag Partners"]),
     ].map(normalizedPerformerName),
   );
-  const performer =
+  const primaryPerformer =
     performers.find(
       (item) => !taggedNames.has(normalizedPerformerName(item.name)),
     ) ?? performers[0];
-  if (!performer) return null;
+  if (!primaryPerformer) return null;
+  const performer =
+    performers.find((item) => item.id === requestedPerformerId) ??
+    primaryPerformer;
 
   return {
     scene: toScene(row, performer.name, true),
     performer,
+    primaryPerformer,
   };
 }
 
@@ -819,7 +827,10 @@ export async function getExtraSceneCountsForPartners(
   sceneId: string,
   partnerNames: string[],
 ): Promise<Map<string, number>> {
-  const { scenes } = await scenesForPerformer(performerName, category);
+  const { scenes, mainPerformersByScene } = await scenesForPerformer(
+    performerName,
+    category,
+  );
   const counts = new Map<string, number>();
   const cleanPartnerName = (value: string) =>
     normalizedPerformerName(
@@ -832,6 +843,7 @@ export async function getExtraSceneCountsForPartners(
     for (const row of scenes) {
       if (row.id === sceneId) continue;
       const tagPartners = [
+        mainPerformersByScene.get(row.id) ?? "",
         ...values(row["Male Tag Partners"]),
         ...values(row["Female Tag Partners"]),
         ...values(row["Trans Tag Partners"]),
@@ -914,6 +926,7 @@ export async function getExtraSceneCountsForSceneCards(
         for (const row of performerScenes.scenes) {
           if (row.id === card.sceneId) continue;
           const tagPartners = [
+            performerScenes.mainPerformersByScene.get(row.id) ?? "",
             ...values(row["Male Tag Partners"]),
             ...values(row["Female Tag Partners"]),
             ...values(row["Trans Tag Partners"]),
@@ -1253,6 +1266,9 @@ export async function getScenesForPairing(
     normalizedGender === "female" || normalizedGender === "trans";
   const q = filters.q?.trim().toLocaleLowerCase() ?? "";
   const pairingScenes = scenes.filter((row) => {
+    const primaryPerformerKey = normalizedPerformerName(
+      mainPerformersByScene.get(row.id) ?? "",
+    );
     const tagPartners = [
       ...values(row["Male Tag Partners"]),
       ...values(row["Female Tag Partners"]),
@@ -1262,7 +1278,9 @@ export async function getScenesForPairing(
         name.replace(/\s*\{\d+\}/g, "").replace(/\s*\(Trans\)\s*$/i, ""),
       ),
     );
-    return tagPartners.includes(partnerKey);
+    return (
+      primaryPerformerKey === partnerKey || tagPartners.includes(partnerKey)
+    );
   });
   const rows = pairingScenes.filter(
     (row) =>

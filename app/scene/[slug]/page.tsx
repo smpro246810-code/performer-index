@@ -153,30 +153,42 @@ async function SceneDetailContent({
   searchParams,
 }: SceneDetailPageProps) {
   await io();
-  void searchParams;
+  const query = await searchParams;
   const { slug } = await params;
-  const resolved = await getSceneByTitleSlug(slug);
+  const requestedPerformerId = Array.isArray(query.performerId)
+    ? query.performerId[0]
+    : query.performerId;
+  const resolved = await getSceneByTitleSlug(slug, requestedPerformerId);
   if (!resolved) notFound();
-  const { scene, performer } = resolved;
+  const { scene, performer, primaryPerformer } = resolved;
   if (sceneTitleSlug(scene.title) !== slug) notFound();
   const category = performer.category;
   const performerSlug = createPerformerSlug(performer.name);
   const sceneId = scene.id;
-  const sceneDetailHref = `/scene/${slug}`;
+  const sceneDetailHref = requestedPerformerId
+    ? `/scene/${slug}?performerId=${encodeURIComponent(requestedPerformerId)}`
+    : `/scene/${slug}`;
   const detailDuration = formatDuration(scene.metadata?.Duration);
   const role = await getCurrentRole();
   const backHref = `/${categoryPaths[category]}/${performerSlug}`;
 
+  const tagPartnerNames = [...scene.femalePerformers, ...scene.malePerformers];
+  const pagePerformerDisplayName =
+    tagPartnerNames.find(
+      (name) =>
+        normalizeTagPartnerName(name) ===
+        normalizeTagPartnerName(performer.name),
+    ) ?? performer.name;
   const scenePerformers = [
-    scene.mainPerformer || performer.name,
-    ...scene.femalePerformers,
-    ...scene.malePerformers,
+    pagePerformerDisplayName,
+    primaryPerformer.name,
+    ...tagPartnerNames,
   ];
   const listedPerformers = [
     ...new Map(
       scenePerformers
         .filter(Boolean)
-        .map((name) => [name.toLocaleLowerCase(), name] as const),
+        .map((name) => [normalizeTagPartnerName(name), name] as const),
     ).values(),
   ];
   const directoryPerformers = await findPerformerDirectoryEntries(
@@ -188,12 +200,18 @@ async function SceneDetailContent({
       entry,
     ]),
   );
-  const tagPartnerNames = [...scene.femalePerformers, ...scene.malePerformers];
+  const countablePartnerNames = [
+    primaryPerformer.name,
+    ...tagPartnerNames,
+  ].filter(
+    (name) =>
+      normalizeTagPartnerName(name) !== normalizeTagPartnerName(performer.name),
+  );
   const extraSceneCounts = await getExtraSceneCountsForPartners(
     performer.name,
     category,
     sceneId,
-    tagPartnerNames,
+    countablePartnerNames,
   );
   const collectionExtraCountsByScene = await getExtraSceneCountsForCollections([
     {
@@ -208,8 +226,8 @@ async function SceneDetailContent({
     studio: 0,
     site: 0,
   };
-  const tagPartnerKeys = new Set(
-    tagPartnerNames.map(normalizeTagPartnerName).filter(Boolean),
+  const countablePartnerKeys = new Set(
+    countablePartnerNames.map(normalizeTagPartnerName).filter(Boolean),
   );
   const categoryEntries = sceneCategoryEntries(scene.metadata?.Categories);
   const story = displayValue(scene.metadata?.Story).trim();
@@ -277,7 +295,7 @@ async function SceneDetailContent({
       </SceneReturnLink>
       <DeleteSceneButton
         sceneId={sceneId}
-        performerId={performer.id}
+        performerId={primaryPerformer.id}
         sceneTitle={scene.title}
       />
     </div>
@@ -318,7 +336,7 @@ async function SceneDetailContent({
                   ) : (
                     name
                   )}
-                  {tagPartnerKeys.has(partnerKey) && extraCount ? (
+                  {countablePartnerKeys.has(partnerKey) && extraCount ? (
                     <Link
                       className="scene-detail__extra-count"
                       href={`/scenes/pairings/${createPerformerSlug(performer.name)}_${createPerformerSlug(directoryEntry?.name ?? name)}`}

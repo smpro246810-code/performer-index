@@ -74,6 +74,7 @@ function SceneCard({
   showSite,
   showSiteExtraCounts,
   collectionFilterMode,
+  performerId,
   canFavorite,
   directoryPerformersByName,
   extraSceneCounts,
@@ -88,6 +89,7 @@ function SceneCard({
   showSite: boolean;
   showSiteExtraCounts: boolean;
   collectionFilterMode: "performer" | "studio" | "site" | "tag";
+  performerId?: string;
   canFavorite: boolean;
   directoryPerformersByName: Map<string, { name: string; category: Category }>;
   extraSceneCounts: Map<string, number>;
@@ -125,7 +127,10 @@ function SceneCard({
       {formatReleaseDate(scene.releaseDate)}
     </time>
   ) : null;
-  const cardHref = `/scene/${sceneTitleSlug(scene.title)}`;
+  const sceneHref = `/scene/${sceneTitleSlug(scene.title)}`;
+  const cardHref = performerId
+    ? `${sceneHref}?performerId=${encodeURIComponent(performerId)}`
+    : sceneHref;
   const collectionHref = (kind: "studio" | "site", value: string) =>
     kind === "studio"
       ? `/scenes/studio/${sceneTitleSlug(value)}/${performerSlug(cardPerformer)}`
@@ -492,9 +497,7 @@ export async function SceneGrid({
       const cardPerformer = scene.detailPerformer || performerName;
       const cardCategory = scene.detailCategory || category;
       const cardPartnerNames = [
-        ...(collectionFilterMode === "studio" || collectionFilterMode === "site"
-          ? [scene.mainPerformer]
-          : []),
+        scene.mainPerformer,
         ...scene.femalePerformers,
         ...scene.malePerformers,
       ];
@@ -595,6 +598,7 @@ export async function SceneGrid({
                 showSite={showSite}
                 showSiteExtraCounts={showSiteExtraCounts}
                 collectionFilterMode={collectionFilterMode}
+                performerId={performerId}
                 canFavorite={canFavorite}
                 directoryPerformersByName={directoryPerformersByName}
                 extraSceneCounts={
