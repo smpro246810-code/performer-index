@@ -130,8 +130,8 @@ function normalizedPerformerName(value: string) {
     .toLocaleLowerCase();
 }
 
-function performerOptionName(value: string) {
-  return value.replace(/\s*\(Trans\)\s*$/i, "").trim();
+function performerOptionName(value: string | null | undefined) {
+  return (value ?? "").replace(/\s*\(Trans\)\s*$/i, "").trim();
 }
 
 function uniquePerformerOptions(items: Iterable<string>) {
@@ -1124,7 +1124,7 @@ export async function getScenesForPerformer(
   }
   const currentPerformerKey = normalizedPerformerName(performerName);
   for (const row of optionRows) {
-    const sceneName = row.Name.trim();
+    const sceneName = (row.Name ?? "").trim();
     const sceneNameBase = performerOptionName(sceneName)
       .replace(/\s*\{\d+\}/g, "")
       .trim();
@@ -1197,7 +1197,7 @@ export async function getScenesForPerformer(
         : sort === "updated_at"
           ? a.updated_at.localeCompare(b.updated_at)
           : sort === "title"
-            ? a.Title.localeCompare(b.Title)
+            ? (a.Title ?? "").localeCompare(b.Title ?? "")
             : sort === "release-date"
               ? (a["Release Date"] ?? "").localeCompare(b["Release Date"] ?? "")
               : (a.Duration ?? -1) - (b.Duration ?? -1);

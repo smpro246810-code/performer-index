@@ -244,8 +244,18 @@ async function SceneDetailContent({
           ),
         )
       : [story];
-  const metadataValue = (label: string) =>
-    displayValue(scene.metadata?.[label]);
+  const urlArrayMetadataLabels = new Set([
+    "Video Links",
+    "Picture Sets",
+    "Thumbnail URLs",
+    "Data18/IAFD URL",
+  ]);
+  const metadataValue = (label: string) => {
+    const value = scene.metadata?.[label];
+    if (urlArrayMetadataLabels.has(label) && Array.isArray(value))
+      return value.map(displayValue).filter(Boolean).join("\n");
+    return displayValue(value);
+  };
   const teleLabel = metadataValue("TeleLabel");
   const leftMetadataLabels = ["Video Links", "Picture Sets", "Thumbnail URLs"];
   const rightMetadataLabels = [
