@@ -709,9 +709,10 @@ async function scenesForPerformer(performerName: string, category: Category) {
     const linkedNames = (linksByScene.get(row.id) ?? [])
       .map((id) => performerNamesById.get(id))
       .filter((name): name is string => Boolean(name));
-    const mainPerformer = linkedNames.find(
-      (name) => !taggedNames.has(normalizedPerformerName(name)),
-    );
+    const mainPerformer =
+      linkedNames.find(
+        (name) => !taggedNames.has(normalizedPerformerName(name)),
+      ) ?? row.Name?.trim();
     if (mainPerformer) mainPerformersByScene.set(row.id, mainPerformer);
   }
 
@@ -805,10 +806,20 @@ export async function getSceneByTitleSlug(
       ...values(row["Male Tag Partners"]),
     ].map(normalizedPerformerName),
   );
-  const primaryPerformer =
+  const linkedPrimaryPerformer =
     performers.find(
       (item) => !taggedNames.has(normalizedPerformerName(item.name)),
     ) ?? performers[0];
+  // `Scenes.Name` stores the main performer even when they do not have a
+  // corresponding Performers row (and therefore cannot have a ScenePerformers
+  // link). Keep an available linked id for scene actions, but use that stored
+  // name for cast display.
+  const primaryPerformer = linkedPrimaryPerformer
+    ? {
+        ...linkedPrimaryPerformer,
+        name: row.Name?.trim() || linkedPrimaryPerformer.name,
+      }
+    : undefined;
   if (!primaryPerformer) return null;
   const performer =
     performers.find((item) => item.id === requestedPerformerId) ??

@@ -461,6 +461,7 @@ async function PerformerContent({
         category={performer.category}
         path={profilePath}
         performerId={performer.id}
+        showData18Sort={false}
         canCreate={role === "editor"}
         canFavorite={role === "editor"}
       />
